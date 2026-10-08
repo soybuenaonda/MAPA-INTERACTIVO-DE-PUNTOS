@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Visor y Extractor de Coordenadas</title>
+    
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <!-- Leaflet Draw CSS -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.draw/1.0.4/leaflet.draw.css" />
+    
+    <style>
+        body, html { margin: 0; padding: 0; height: 100%; font-family: Arial, sans-serif; }
+        #map { height: 100%; width: 100%; }
+        #panel {
+            position: absolute;
+            top: 10px;
+            left: 50px;
+            z-index: 1000;
+            background: white;
+            padding: 15px;
+            border-radius: 5px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.3);
+            max-width: 300px;
+        }
+        button, input[type="file"] { margin-top: 10px; padding: 8px; cursor: pointer; width: 100%; box-sizing: border-box; font-family: inherit; }
+        .leyenda { margin-top: 15px; font-size: 13px; border-top: 1px solid #ccc; padding-top: 10px; }
+        .leyenda-item { display: flex; align-items: center; margin-bottom: 6px; cursor: pointer; }
+        .leyenda-item input { margin-right: 8px; cursor: pointer; }
+        .color-box { width: 14px; height: 14px; margin-right: 8px; border: 1px solid #555; border-radius: 50%; }
+        
+        .custom-tooltip {
+            background: rgba(255, 255, 255, 0.95);
+            border: 1px solid #333;
+            border-radius: 4px;
+            padding: 5px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+            color: #333;
+        }
+
+        #toast {
+            visibility: hidden;
+            min-width: 250px;
+            background-color: #2ecc71;
+            color: #fff;
+            text-align: center;
+            border-radius: 5px;
+            padding: 12px;
+            position: fixed;
+            z-index: 2000;
+            left: 50%;
+            bottom: 30px;
+            font-size: 14px;
+            font-weight: bold;
+            transform: translateX(-50%);
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+            opacity: 0;
+            transition: opacity 0.3s, bottom 0.3s;
+        }
+        #toast.show { visibility: visible; opacity: 1; bottom: 50px; }
+
+        /* Estilos del Modal de Acción */
+        #modalOverlay {
+            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.6); z-index: 2999;
+        }
+        #actionModal {
+            display: none; position: fixed; top: 50%; left: 50%;
+            transform: translate(-50%, -50%); background: white; padding: 25px;
+            border-radius: 8px; box-shadow: 0 4px 15px rgba(0,0,0,0.4);
+            z-index: 3000; text-align: center; width: 320px;
+        }
+        #actionModal h3 { margin-top: 0; color: #333; font-size: 18px; }
+        #modalCount { font-size: 14px; color: #555; margin-bottom: 20px; }
+        .modal-btn { 
+            display: block; width: 100%; margin: 8px 0; padding: 10px; 
+            border: none; border-radius: 4px; color: white; font-weight: bold; font-size: 14px;
+        }
+        .btn-download { background-color: #2ecc71; }
+        .btn-delete { background-color: #e74c3c; }
+        .btn-cancel { background-color: #95a5a6; }
+        .btn-download:hover { background-color: #27ae60; }
+        .btn-delete:hover { background-color: #c0392b; }
+        .btn-cancel:hover { background-color: #7f8c8d; }
+    </style>
+</head>
+<body>
+
+    <div id="panel">
+        <strong>1. Subir archivo Excel (.xlsx)</strong><br>
+        <input type="file" id="uploadExcel" accept=".xlsx, .xls"><br>
+        <div class="leyenda" id="leyenda-container">
+            <strong style="display:block; margin-bottom: 8px;">Filtros de visualización:</strong>
+        </div>
+    </div>
+
+    <div id="map"></div>
+    <div id="toast">Coordenadas copiadas al portapapeles</div>
+
+    <!-- Modal de Acción (Descargar/Eliminar) -->
+    <div id="modalOverlay"></div>
+    <div id="actionModal">
+        <h3>Área Seleccionada</h3>
+        <p id="modalCount">Puntos detectados: 0</p>
+        <button class="modal-btn btn-download" id="btnDownload">Descargar a Excel</button>
+        <button class="modal-btn btn-delete" id="btnDelete">Eliminar del Mapa</button>
+        <button class="modal-btn btn-cancel" id="btnCancel">Cancelar</button>
+    </div>
+
+    <!-- Librerías -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.draw/1.0.4/leaflet.draw.js"></script>
+    <script src="https://cdn.sheetjs.com/xlsx-latest/package/dist/xlsx.full.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@turf/turf@6/turf.min.js"></script>
+
+    <script>
+        // Variables globales para la selección temporal
+        let currentSelectedPoints = [];
+        let currentPolygonLayer = null;
+
+        function mostrarNotificacion(mensaje) {
+            const toast = document.getElementById("toast");
+            toast.textContent = mensaje;
+            toast.className = "show";
+            setTimeout(function() { toast.className = toast.className.replace("show", ""); }, 3000);
+        }
+
+        const configuracionColores = {
+            'poste con transformador': '#e74c3c',
+            'ente publico': '#9b59b6',
+            'edificio': '#3498db',
+            'poste': '#34495e',
+            'local': '#f1c40f',
+            'casa': '#2ecc71'
+        };
+        const colorGenerico = '#bdc3c7';
+        const clavesOrdenadas = Object.keys(configuracionColores).sort((a, b) => b.length - a.length);
+
+        const map = L.map('map', { preferCanvas: true }).setView([10.1620, -67.9922], 10);
+        
+        L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
+            maxZoom: 19,
+            attribution: 'Tiles &copy; Esri'
+        }).addTo(map);
+
+        const layersPorTipo = {};
+        clavesOrdenadas.forEach(tipo => { layersPorTipo[tipo] = L.featureGroup().addTo(map); });
+        layersPorTipo['generico'] = L.featureGroup().addTo(map);
+
+        const drawnItems = L.featureGroup().addTo(map);
+        let globalData = []; 
+
+        const drawControl = new L.Control.Draw({
+            edit: { featureGroup: drawnItems },
+            draw: { polygon: true, rectangle: true, polyline: false, circle: false, circlemarker: false, marker: false }
+        });
+        map.addControl(drawControl);
+
+        const leyendaContainer = document.getElementById('leyenda-container');
+        clavesOrdenadas.forEach(tipo => {
+            leyendaContainer.innerHTML += `
+                <label class="leyenda-item">
+                    <input type="checkbox" class="filtro-tipo" data-tipo="${tipo}" checked>
+                    <div class="color-box" style="background-color: ${configuracionColores[tipo]}"></div>
+                    <span>${tipo.charAt(0).toUpperCase() + tipo.slice(1)}</span>
+                </label>`;
+        });
+        leyendaContainer.innerHTML += `
+            <label class="leyenda-item">
+                <input type="checkbox" class="filtro-tipo" data-tipo="generico" checked>
+                <div class="color-box" style="background-color: ${colorGenerico}"></div>
+                <span>Otro (Genérico)</span>
+            </label>`;
+
+        leyendaContainer.addEventListener('change', function(e) {
+            if(e.target.classList.contains('filtro-tipo')) {
+                const tipo = e.target.getAttribute('data-tipo');
+                if(e.target.checked) {
+                    map.addLayer(layersPorTipo[tipo]);
+                } else {
+                    map.removeLayer(layersPorTipo[tipo]);
+                }
+            }
+        });
+
+        function normalizarTexto(texto) {
+            if (!texto) return '';
+            return String(texto).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+        }
+
+        document.getElementById('uploadExcel').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                const data = new Uint8Array(event.target.result);
+                const workbook = XLSX.read(data, { type: 'array' });
+                const worksheet = workbook.Sheets[workbook.SheetNames[0]];
+                const jsonData = XLSX.utils.sheet_to_json(worksheet);
+                
+                globalData = [];
+                Object.values(layersPorTipo).forEach(layerGroup => layerGroup.clearLayers());
+                drawnItems.clearLayers();
+
+                jsonData.forEach(row => {
+                    const keys = Object.keys(row);
+                    const latKey = keys.find(k => k.toLowerCase().includes('lat'));
+                    const lonKey = keys.find(k => k.toLowerCase().includes('lon') || k.toLowerCase().includes('lng'));
+                    const nombreKey = keys.find(k => k.toLowerCase().includes('nombre') || k.toLowerCase().includes('etiqueta') || k.toLowerCase() === 'id');
+
+                    let tipoKey = keys.find(k => {
+                        let header = normalizarTexto(k);
+                        return header.includes('tipo') || header.includes('categoria') || header.includes('elemento') || header.includes('estructura') || header.includes('clase');
+                    });
+
+                    if (!tipoKey) {
+                        tipoKey = keys.find(k => {
+                            let valor = normalizarTexto(row[k]);
+                            return clavesOrdenadas.some(clave => valor === clave || valor.includes(clave));
+                        });
+                    }
+
+                    if (latKey && lonKey && row[latKey] && row[lonKey]) {
+                        const lat = parseFloat(row[latKey]);
+                        const lng = parseFloat(row[lonKey]);
+
+                        if (!isNaN(lat) && !isNaN(lng)) {
+                            let fillColor = colorGenerico;
+                            let tipoAsignado = 'generico';
+                            
+                            if (tipoKey && row[tipoKey]) {
+                                const valorCelda = normalizarTexto(row[tipoKey]);
+                                for (const clave of clavesOrdenadas) {
+                                    if (valorCelda === clave || valorCelda.includes(clave)) {
+                                        fillColor = configuracionColores[clave];
+                                        tipoAsignado = clave;
+                                        break;
+                                    }
+                                }
+                            }
+
+                            const marker = L.circleMarker([lat, lng], {
+                                radius: 5,
+                                fillColor: fillColor,
+                                color: "#000",
+                                weight: 1,
+                                opacity: 1,
+                                fillOpacity: 0.9
+                            });
+
+                            let popupContent = `<div style="max-height: 200px; overflow-y: auto; font-size: 12px;">`;
+                            keys.forEach(key => { popupContent += `<b>${key}:</b> ${row[key]}<br>`; });
+                            popupContent += `</div>`;
+                            marker.bindPopup(popupContent);
+
+                            let miniInfo = `<div style="text-align: left; font-size: 11px;">`;
+                            if (nombreKey && row[nombreKey]) miniInfo += `<strong style="font-size:13px">${row[nombreKey]}</strong><br>`;
+                            if (tipoKey && row[tipoKey]) miniInfo += `<b>Tipo:</b> ${row[tipoKey]}<br>`;
+                            
+                            let extraCount = 0;
+                            for (let k of keys) {
+                                if (k !== nombreKey && k !== tipoKey && k !== latKey && k !== lonKey && extraCount < 2) {
+                                    miniInfo += `<b>${k}:</b> ${row[k]}<br>`;
+                                    extraCount++;
+                                }
+                            }
+                            miniInfo += `</div>`;
+
+                            marker.bindTooltip(miniInfo, { direction: 'top', className: 'custom-tooltip', offset: [0, -5] });
+
+                            marker.on('click', function(e) {
+                                const coordenadasTexto = `${lat}, ${lng}`;
+                                if (navigator.clipboard && window.isSecureContext) {
+                                    navigator.clipboard.writeText(coordenadasTexto).then(() => {
+                                        mostrarNotificacion(`Coordenadas copiadas: ${coordenadasTexto}`);
+                                    });
+                                } else {
+                                    const textArea = document.createElement("textarea");
+                                    textArea.value = coordenadasTexto;
+                                    document.body.appendChild(textArea);
+                                    textArea.select();
+                                    try {
+                                        document.execCommand('copy');
+                                        mostrarNotificacion(`Coordenadas copiadas: ${coordenadasTexto}`);
+                                    } catch (err) {}
+                                    document.body.removeChild(textArea);
+                                }
+                            });
+
+                            marker.featureData = row;
+                            layersPorTipo[tipoAsignado].addLayer(marker);
+                            
+                            // Importante: Guardar referencia directa al marcador para poder eliminarlo luego
+                            globalData.push({ lat, lng, data: row, tipo: tipoAsignado, marker: marker });
+                        }
+                    }
+                });
+
+                if (globalData.length > 0) {
+                    const limites = L.latLngBounds();
+                    Object.values(layersPorTipo).forEach(group => {
+                        if(group.getLayers().length > 0) limites.extend(group.getBounds());
+                    });
+                    if(limites.isValid()) map.fitBounds(limites);
+                    alert(`Se procesaron ${globalData.length} coordenadas.`);
+                } else {
+                    alert("No se detectaron coordenadas válidas en el archivo.");
+                }
+            };
+            reader.readAsArrayBuffer(file);
+        });
+
+        // Evento al terminar de dibujar el área
+        map.on(L.Draw.Event.CREATED, function (e) {
+            currentPolygonLayer = e.layer;
+            drawnItems.clearLayers();
+            drawnItems.addLayer(currentPolygonLayer);
+
+            const polygonGeoJSON = currentPolygonLayer.toGeoJSON();
+            currentSelectedPoints = [];
+
+            globalData.forEach(point => {
+                const capaActiva = map.hasLayer(layersPorTipo[point.tipo]);
+                if (capaActiva) {
+                    const pt = turf.point([point.lng, point.lat]);
+                    if (turf.booleanPointInPolygon(pt, polygonGeoJSON)) {
+                        currentSelectedPoints.push(point);
+                    }
+                }
+            });
+
+            if (currentSelectedPoints.length > 0) {
+                // Mostrar Modal Personalizado en lugar de alert/confirm
+                document.getElementById('modalCount').innerText = `Se han detectado ${currentSelectedPoints.length} registros visibles.`;
+                document.getElementById('modalOverlay').style.display = 'block';
+                document.getElementById('actionModal').style.display = 'block';
+            } else {
+                alert("La selección se encuentra vacía o los puntos dentro del área están ocultos.");
+                drawnItems.removeLayer(currentPolygonLayer);
+            }
+        });
+
+        // Lógica de los botones del Modal
+        function cerrarModal() {
+            document.getElementById('modalOverlay').style.display = 'none';
+            document.getElementById('actionModal').style.display = 'none';
+        }
+
+        document.getElementById('btnDownload').addEventListener('click', function() {
+            const extractedData = currentSelectedPoints.map(p => p.data);
+            const worksheet = XLSX.utils.json_to_sheet(extractedData);
+            const workbook = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(workbook, worksheet, "Datos_Extraidos");
+            XLSX.writeFile(workbook, "extraccion_geografica.xlsx");
+            cerrarModal();
+        });
+
+        document.getElementById('btnDelete').addEventListener('click', function() {
+            if(confirm(`¿Está seguro de eliminar ${currentSelectedPoints.length} puntos del mapa?`)) {
+                // 1. Eliminar los marcadores de las capas del mapa
+                currentSelectedPoints.forEach(pt => {
+                    layersPorTipo[pt.tipo].removeLayer(pt.marker);
+                });
+                
+                // 2. Actualizar el arreglo global descartando los puntos eliminados
+                globalData = globalData.filter(pt => !currentSelectedPoints.includes(pt));
+                
+                // 3. Limpiar el polígono de selección
+                drawnItems.removeLayer(currentPolygonLayer);
+                
+                mostrarNotificacion(`${currentSelectedPoints.length} puntos eliminados.`);
+                cerrarModal();
+            }
+        });
+
+        document.getElementById('btnCancel').addEventListener('click', function() {
+            drawnItems.removeLayer(currentPolygonLayer); // Opcional: remover el polígono si cancela
+            cerrarModal();
+        });
+
+    </script>
+</body>
+</html>
