@@ -12,12 +12,12 @@
 
     <style>
         :root {
-            --bg-panel: rgba(255, 255, 255, 0.94);
+            --bg-panel: #ffffff;
             --bg-surface: #f8fafc;
             --bg-hover: #f1f5f9;
             --text-primary: #0f172a;
             --text-secondary: #475569;
-            --text-muted: #94a3b8;
+            --text-muted: #64748b;
             --border: #e2e8f0;
             --accent: #2563eb;
             --accent-hover: #1d4ed8;
@@ -25,9 +25,8 @@
             --success-hover: #059669;
             --danger: #ef4444;
             --danger-hover: #dc2626;
-            --warning: #f59e0b;
-            --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.14);
-            --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.1);
+            --shadow-md: 0 6px 20px rgba(15, 23, 42, 0.16);
+            --shadow-sm: 0 2px 6px rgba(15, 23, 42, 0.12);
             --radius: 12px;
         }
 
@@ -38,7 +37,7 @@
             padding: 0;
             height: 100%;
             width: 100%;
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
             color: var(--text-primary);
             overflow: hidden;
             background: #1e293b;
@@ -56,8 +55,7 @@
             position: fixed;
             inset: 0;
             z-index: 4000;
-            background: rgba(37, 99, 235, 0.18);
-            backdrop-filter: blur(4px);
+            background: rgba(37, 99, 235, 0.22);
             border: 4px dashed var(--accent);
             align-items: center;
             justify-content: center;
@@ -65,78 +63,76 @@
         }
         #dropOverlay.active { display: flex; }
         .drop-card {
-            background: white;
-            padding: 28px 42px;
-            border-radius: 16px;
+            background: #ffffff;
+            padding: 26px 40px;
+            border-radius: 14px;
             box-shadow: var(--shadow-md);
             text-align: center;
         }
-        .drop-card h2 { margin: 8px 0 4px; font-size: 20px; color: var(--accent); }
-        .drop-card p { margin: 0; color: var(--text-secondary); font-size: 14px; }
+        .drop-card h2 { margin: 8px 0 4px; font-size: 19px; color: var(--accent); }
+        .drop-card p { margin: 0; color: var(--text-secondary); font-size: 13.5px; }
 
-        /* Toggle sidebar button */
+        /* Toggle sidebar button (sin backdrop-filter para máximo FPS) */
         #togglePanelBtn {
             position: fixed;
             top: 12px;
             left: 12px;
             z-index: 1100;
-            width: 40px;
-            height: 40px;
+            width: 38px;
+            height: 38px;
             border-radius: 10px;
             border: 1px solid var(--border);
-            background: var(--bg-panel);
-            backdrop-filter: blur(10px);
+            background: #ffffff;
             box-shadow: var(--shadow-sm);
             cursor: pointer;
             display: flex;
             align-items: center;
             justify-content: center;
             color: var(--text-primary);
-            transition: transform 0.2s, background 0.2s, left 0.28s ease;
+            transition: left 0.2s ease;
         }
-        #togglePanelBtn:hover { background: #ffffff; }
-        body.panel-open #togglePanelBtn { left: 344px; }
+        #togglePanelBtn:hover { background: var(--bg-hover); }
+        body.panel-open #togglePanelBtn { left: 336px; }
 
-        /* Move Leaflet top-left controls so they never collide with the sidebar */
+        /* Posición de controles Leaflet para no chocar con el panel */
         .leaflet-top.leaflet-left {
-            transition: left 0.28s ease;
-            left: 56px;
+            transition: left 0.2s ease;
+            left: 54px;
         }
         body.panel-open .leaflet-top.leaflet-left {
-            left: 392px;
+            left: 382px;
         }
 
-        /* Sidebar Panel */
+        /* Sidebar Panel (fondo sólido -> 60fps fluidos al mover el mapa) */
         #panel {
             position: fixed;
             top: 12px;
             left: 12px;
             bottom: 12px;
-            width: 324px;
+            width: 316px;
             z-index: 1050;
             background: var(--bg-panel);
-            backdrop-filter: blur(12px);
-            border: 1px solid rgba(255, 255, 255, 0.6);
+            border: 1px solid var(--border);
             border-radius: var(--radius);
             box-shadow: var(--shadow-md);
             display: flex;
             flex-direction: column;
             overflow: hidden;
-            transition: transform 0.28s ease, opacity 0.25s ease;
+            transition: transform 0.2s ease;
+            will-change: transform;
         }
         body:not(.panel-open) #panel {
-            transform: translateX(-350px);
-            opacity: 0;
+            transform: translateX(-340px);
             pointer-events: none;
         }
 
         .panel-header {
-            padding: 14px 16px 12px;
+            padding: 12px 14px;
             border-bottom: 1px solid var(--border);
             display: flex;
             align-items: center;
             justify-content: space-between;
-            background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+            background: #0f172a;
             color: #ffffff;
         }
         .panel-title {
@@ -144,8 +140,7 @@
             align-items: center;
             gap: 8px;
             font-weight: 700;
-            font-size: 15px;
-            letter-spacing: -0.01em;
+            font-size: 14.5px;
         }
         .badge-total {
             background: rgba(255, 255, 255, 0.16);
@@ -160,10 +155,10 @@
         .panel-body {
             flex: 1;
             overflow-y: auto;
-            padding: 14px;
+            padding: 12px;
             display: flex;
             flex-direction: column;
-            gap: 14px;
+            gap: 12px;
         }
         .panel-body::-webkit-scrollbar { width: 6px; }
         .panel-body::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 6px; }
@@ -172,15 +167,15 @@
             background: #ffffff;
             border: 1px solid var(--border);
             border-radius: 10px;
-            padding: 12px;
+            padding: 11px;
         }
         .section-title {
-            font-size: 12px;
+            font-size: 11.5px;
             font-weight: 700;
             text-transform: uppercase;
             letter-spacing: 0.04em;
             color: var(--text-secondary);
-            margin: 0 0 10px;
+            margin: 0 0 9px;
             display: flex;
             align-items: center;
             justify-content: space-between;
@@ -190,14 +185,13 @@
         .upload-zone {
             border: 2px dashed #cbd5e1;
             border-radius: 9px;
-            padding: 14px 10px;
+            padding: 12px 10px;
             text-align: center;
             cursor: pointer;
             background: var(--bg-surface);
-            transition: border-color 0.2s, background 0.2s;
             display: block;
         }
-        .upload-zone:hover, .upload-zone.dragover {
+        .upload-zone:hover {
             border-color: var(--accent);
             background: #eff6ff;
         }
@@ -206,7 +200,7 @@
             font-size: 13px;
             font-weight: 600;
             color: var(--text-primary);
-            margin-top: 6px;
+            margin-top: 4px;
         }
         .upload-zone-sub {
             font-size: 11px;
@@ -219,7 +213,6 @@
             display: flex;
             align-items: center;
             justify-content: space-between;
-            gap: 8px;
             font-size: 12px;
             color: var(--text-secondary);
         }
@@ -247,7 +240,7 @@
             font-size: 12px;
             border: 1px solid var(--border);
             border-radius: 6px;
-            background: white;
+            background: #ffffff;
             color: var(--text-primary);
         }
 
@@ -265,18 +258,15 @@
         }
 
         /* Search box */
-        .search-wrap {
-            position: relative;
-        }
+        .search-wrap { position: relative; }
         .search-input {
             width: 100%;
-            padding: 8px 30px 8px 30px;
+            padding: 7px 28px 7px 29px;
             border: 1px solid var(--border);
             border-radius: 8px;
             font-size: 12.5px;
             outline: none;
             background: var(--bg-surface);
-            transition: border-color 0.2s, background 0.2s;
         }
         .search-input:focus {
             border-color: var(--accent);
@@ -306,7 +296,7 @@
         .search-results {
             display: none;
             margin-top: 6px;
-            max-height: 185px;
+            max-height: 180px;
             overflow-y: auto;
             border: 1px solid var(--border);
             border-radius: 8px;
@@ -342,10 +332,7 @@
         }
 
         /* Legend / Filters */
-        .legend-actions {
-            display: flex;
-            gap: 6px;
-        }
+        .legend-actions { display: flex; gap: 6px; }
         .mini-link {
             background: none;
             border: none;
@@ -360,16 +347,15 @@
         .leyenda-list {
             display: flex;
             flex-direction: column;
-            gap: 4px;
+            gap: 3px;
         }
         .leyenda-item {
             display: flex;
             align-items: center;
-            padding: 5px 7px;
+            padding: 5px 6px;
             border-radius: 7px;
             cursor: pointer;
             font-size: 12.5px;
-            transition: background 0.15s;
             user-select: none;
         }
         .leyenda-item:hover { background: var(--bg-hover); }
@@ -428,14 +414,14 @@
         .btn-grid {
             display: grid;
             grid-template-columns: 1fr 1fr;
-            gap: 8px;
+            gap: 7px;
         }
         .btn {
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            gap: 6px;
-            padding: 8px 10px;
+            gap: 5px;
+            padding: 8px 9px;
             border-radius: 8px;
             border: 1px solid var(--border);
             background: #ffffff;
@@ -443,18 +429,10 @@
             font-size: 12px;
             font-weight: 600;
             cursor: pointer;
-            transition: background 0.15s, border-color 0.15s, transform 0.1s;
             font-family: inherit;
         }
         .btn:hover:not(:disabled) { background: var(--bg-hover); border-color: #cbd5e1; }
-        .btn:active:not(:disabled) { transform: scale(0.98); }
         .btn:disabled { opacity: 0.45; cursor: not-allowed; }
-        .btn-primary {
-            background: var(--accent);
-            border-color: var(--accent);
-            color: #ffffff;
-        }
-        .btn-primary:hover:not(:disabled) { background: var(--accent-hover); border-color: var(--accent-hover); }
         .btn-success {
             background: var(--success);
             border-color: var(--success);
@@ -469,7 +447,7 @@
         .btn-danger-outline:hover:not(:disabled) { background: #fee2e2; border-color: #fca5a5; }
         .btn-full { grid-column: 1 / -1; }
 
-        /* Top-Right Basemap Switcher */
+        /* Top-Right Basemap Switcher (sólido, sin blur) */
         #basemapSwitcher {
             position: fixed;
             top: 12px;
@@ -477,12 +455,11 @@
             z-index: 1050;
             display: flex;
             align-items: center;
-            gap: 4px;
+            gap: 3px;
             padding: 4px;
-            background: var(--bg-panel);
-            backdrop-filter: blur(10px);
-            border: 1px solid rgba(255, 255, 255, 0.7);
-            border-radius: 11px;
+            background: #ffffff;
+            border: 1px solid var(--border);
+            border-radius: 10px;
             box-shadow: var(--shadow-md);
             flex-wrap: wrap;
             max-width: calc(100vw - 80px);
@@ -491,26 +468,15 @@
             border: none;
             background: transparent;
             color: var(--text-secondary);
-            padding: 7px 11px;
-            border-radius: 8px;
+            padding: 6px 10px;
+            border-radius: 7px;
             font-size: 12px;
             font-weight: 600;
             cursor: pointer;
-            display: inline-flex;
-            align-items: center;
-            gap: 5px;
-            transition: all 0.16s ease;
             font-family: inherit;
         }
-        .basemap-btn:hover {
-            background: rgba(15, 23, 42, 0.06);
-            color: var(--text-primary);
-        }
-        .basemap-btn.active {
-            background: var(--accent);
-            color: #ffffff;
-            box-shadow: 0 2px 6px rgba(37, 99, 235, 0.35);
-        }
+        .basemap-btn:hover { background: var(--bg-hover); color: var(--text-primary); }
+        .basemap-btn.active { background: var(--accent); color: #ffffff; }
 
         /* Bottom-Right Quick Status / Coordinates */
         #statusBar {
@@ -518,15 +484,11 @@
             bottom: 14px;
             right: 12px;
             z-index: 1040;
-            display: flex;
-            align-items: center;
-            gap: 8px;
         }
         .coord-pill {
-            background: rgba(15, 23, 42, 0.85);
+            background: #0f172a;
             color: #f8fafc;
-            backdrop-filter: blur(8px);
-            padding: 6px 12px;
+            padding: 6px 11px;
             border-radius: 8px;
             font-size: 11.5px;
             font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
@@ -535,25 +497,27 @@
             align-items: center;
             gap: 10px;
             cursor: pointer;
+            user-select: none;
         }
         .coord-pill span.zoom-tag {
             color: #93c5fd;
-            font-weight: 600;
+            font-weight: 700;
         }
 
         /* Custom Tooltip & Popup */
         .custom-tooltip {
-            background: rgba(15, 23, 42, 0.94);
-            border: 1px solid rgba(255, 255, 255, 0.16);
+            background: #0f172a;
+            border: 1px solid #334155;
             border-radius: 8px;
-            padding: 8px 10px;
-            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3);
+            padding: 7px 10px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
             color: #f8fafc;
             font-size: 11.5px;
-            line-height: 1.45;
+            line-height: 1.4;
+            pointer-events: none;
         }
         .leaflet-tooltip-top.custom-tooltip::before {
-            border-top-color: rgba(15, 23, 42, 0.94);
+            border-top-color: #0f172a;
         }
         .popup-header {
             display: flex;
@@ -589,7 +553,7 @@
         .popup-key {
             font-weight: 600;
             color: var(--text-secondary);
-            min-width: 85px;
+            min-width: 82px;
         }
         .popup-val {
             color: var(--text-primary);
@@ -623,25 +587,24 @@
             position: fixed;
             inset: 0;
             z-index: 3500;
-            background: rgba(15, 23, 42, 0.55);
-            backdrop-filter: blur(4px);
+            background: rgba(15, 23, 42, 0.48);
             align-items: center;
             justify-content: center;
         }
         #loadingOverlay.show { display: flex; }
         .loading-box {
             background: #ffffff;
-            padding: 24px 28px;
-            border-radius: 14px;
+            padding: 22px 26px;
+            border-radius: 12px;
             box-shadow: var(--shadow-md);
-            width: 320px;
+            width: 300px;
             text-align: center;
         }
         .loading-title { font-weight: 700; font-size: 15px; margin-bottom: 6px; }
-        .loading-sub { font-size: 12.5px; color: var(--text-secondary); margin-bottom: 14px; }
+        .loading-sub { font-size: 12.5px; color: var(--text-secondary); margin-bottom: 12px; }
         .progress-track {
             width: 100%;
-            height: 8px;
+            height: 7px;
             background: #e2e8f0;
             border-radius: 999px;
             overflow: hidden;
@@ -649,9 +612,8 @@
         .progress-fill {
             height: 100%;
             width: 0%;
-            background: linear-gradient(90deg, var(--accent), #38bdf8);
+            background: var(--accent);
             border-radius: 999px;
-            transition: width 0.12s linear;
         }
 
         /* Toast Notification */
@@ -668,11 +630,11 @@
             left: 50%;
             bottom: 24px;
             font-size: 13px;
-            font-weight: 500;
-            transform: translateX(-50%) translateY(12px);
+            font-weight: 600;
+            transform: translateX(-50%) translateY(10px);
             box-shadow: var(--shadow-md);
             opacity: 0;
-            transition: opacity 0.25s, transform 0.25s;
+            transition: opacity 0.2s, transform 0.2s;
             display: flex;
             align-items: center;
             justify-content: center;
@@ -683,11 +645,11 @@
             opacity: 1;
             transform: translateX(-50%) translateY(0);
         }
-        #toast.toast-success { background: #065f46; }
-        #toast.toast-error { background: #991b1b; }
+        #toast.toast-success { background: #059669; }
+        #toast.toast-error { background: #dc2626; }
         #toast.toast-info { background: #0f172a; }
         .toast-action {
-            background: rgba(255, 255, 255, 0.2);
+            background: rgba(255, 255, 255, 0.22);
             color: #ffffff;
             border: none;
             border-radius: 6px;
@@ -696,15 +658,14 @@
             font-weight: 700;
             cursor: pointer;
         }
-        .toast-action:hover { background: rgba(255, 255, 255, 0.32); }
+        .toast-action:hover { background: rgba(255, 255, 255, 0.34); }
 
         /* Action Modal */
         #modalOverlay {
             display: none;
             position: fixed;
             inset: 0;
-            background: rgba(15, 23, 42, 0.58);
-            backdrop-filter: blur(3px);
+            background: rgba(15, 23, 42, 0.55);
             z-index: 2999;
         }
         #actionModal {
@@ -716,26 +677,18 @@
             background: #ffffff;
             padding: 22px;
             border-radius: 14px;
-            box-shadow: 0 20px 45px rgba(15, 23, 42, 0.35);
+            box-shadow: 0 18px 40px rgba(15, 23, 42, 0.32);
             z-index: 3000;
-            width: 370px;
+            width: 365px;
             max-width: calc(100vw - 24px);
         }
-        #actionModal h3 {
-            margin: 0 0 6px;
-            font-size: 17px;
-            color: var(--text-primary);
-        }
-        #modalCount {
-            font-size: 13px;
-            color: var(--text-secondary);
-            margin: 0 0 12px;
-        }
+        #actionModal h3 { margin: 0 0 6px; font-size: 17px; color: var(--text-primary); }
+        #modalCount { font-size: 13px; color: var(--text-secondary); margin: 0 0 12px; }
         .modal-breakdown {
             display: flex;
             flex-wrap: wrap;
             gap: 6px;
-            margin-bottom: 16px;
+            margin-bottom: 14px;
             padding: 10px;
             background: var(--bg-surface);
             border: 1px solid var(--border);
@@ -754,11 +707,7 @@
             border-radius: 999px;
             font-weight: 600;
         }
-        .modal-actions {
-            display: flex;
-            flex-direction: column;
-            gap: 8px;
-        }
+        .modal-actions { display: flex; flex-direction: column; gap: 8px; }
         .modal-btn {
             display: flex;
             align-items: center;
@@ -773,7 +722,6 @@
             font-size: 13.5px;
             cursor: pointer;
             font-family: inherit;
-            transition: background 0.15s;
         }
         .btn-download { background: var(--success); }
         .btn-download:hover { background: var(--success-hover); }
@@ -786,7 +734,7 @@
 
         .confirm-delete-box {
             display: none;
-            margin-top: 8px;
+            margin-top: 6px;
             padding: 10px;
             background: #fef2f2;
             border: 1px solid #fecaca;
@@ -799,18 +747,14 @@
             color: #991b1b;
             font-weight: 600;
         }
-        .confirm-delete-row {
-            display: flex;
-            gap: 8px;
-        }
+        .confirm-delete-row { display: flex; gap: 8px; }
 
-        /* Responsive adjustments */
         @media (max-width: 720px) {
-            #panel { width: calc(100vw - 24px); max-width: 330px; }
-            body.panel-open #togglePanelBtn { left: calc(min(100vw - 24px, 330px) + 18px); }
+            #panel { width: calc(100vw - 24px); max-width: 320px; }
+            body.panel-open #togglePanelBtn { left: calc(min(100vw - 24px, 320px) + 18px); }
             body.panel-open .leaflet-top.leaflet-left { left: 12px; }
-            #basemapSwitcher { top: auto; bottom: 52px; right: 10px; }
-            .basemap-btn { padding: 6px 8px; font-size: 11px; }
+            #basemapSwitcher { top: auto; bottom: 50px; right: 10px; }
+            .basemap-btn { padding: 5px 8px; font-size: 11px; }
         }
     </style>
 </head>
@@ -819,7 +763,7 @@
     <!-- Drag & Drop Overlay -->
     <div id="dropOverlay">
         <div class="drop-card">
-            <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
                 <polyline points="17 8 12 3 7 8"/>
                 <line x1="12" y1="3" x2="12" y2="15"/>
@@ -852,12 +796,10 @@
         <div class="panel-body">
             <!-- 1. File Upload -->
             <div class="section-card">
-                <div class="section-title">
-                    <span>1. Cargar Datos</span>
-                </div>
+                <div class="section-title"><span>1. Cargar Datos</span></div>
                 <label class="upload-zone" id="uploadZone">
                     <input type="file" id="uploadExcel" accept=".xlsx, .xls, .csv, .ods">
-                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
                         <polyline points="14 2 14 8 20 8"></polyline>
                         <line x1="12" y1="18" x2="12" y2="12"></line>
@@ -883,9 +825,7 @@
 
             <!-- 2. Search -->
             <div class="section-card">
-                <div class="section-title">
-                    <span>2. Buscar Punto o Coordenada</span>
-                </div>
+                <div class="section-title"><span>2. Buscar Punto o Coordenada</span></div>
                 <div class="search-wrap">
                     <svg class="search-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
                         <circle cx="11" cy="11" r="8"></circle>
@@ -912,35 +852,18 @@
 
             <!-- 4. Visual Settings & Actions -->
             <div class="section-card">
-                <div class="section-title">
-                    <span>4. Visualización y Acciones</span>
-                </div>
-                <div class="slider-row" style="margin-bottom: 12px;">
+                <div class="section-title"><span>4. Visualización y Acciones</span></div>
+                <div class="slider-row" style="margin-bottom: 10px;">
                     <span>Tamaño</span>
                     <input type="range" id="radiusSlider" min="3" max="11" step="0.5" value="5">
                     <span class="slider-val" id="radiusVal">5px</span>
                 </div>
                 <div class="btn-grid">
-                    <button class="btn" id="btnFitBounds" disabled title="Ajustar el mapa a los puntos visibles">
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
-                        Centrar
-                    </button>
-                    <button class="btn" id="btnLocate" title="Ir a mi ubicación actual">
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></svg>
-                        Ubicación
-                    </button>
-                    <button class="btn btn-success btn-full" id="btnExportVisible" disabled title="Exportar todos los puntos visibles en el mapa">
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-                        Exportar Visibles (.xlsx)
-                    </button>
-                    <button class="btn" id="btnUndo" disabled title="Deshacer última eliminación">
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 14 4 9 9 4"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg>
-                        Deshacer
-                    </button>
-                    <button class="btn btn-danger-outline" id="btnClearAll" disabled title="Eliminar todos los puntos cargados">
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
-                        Limpiar
-                    </button>
+                    <button class="btn" id="btnFitBounds" disabled title="Ajustar el mapa a los puntos visibles">Centrar</button>
+                    <button class="btn" id="btnLocate" title="Ir a mi ubicación actual">Ubicación</button>
+                    <button class="btn btn-success btn-full" id="btnExportVisible" disabled title="Exportar todos los puntos visibles en el mapa">Exportar Visibles (.xlsx)</button>
+                    <button class="btn" id="btnUndo" disabled title="Deshacer última eliminación">Deshacer</button>
+                    <button class="btn btn-danger-outline" id="btnClearAll" disabled title="Eliminar todos los puntos cargados">Limpiar</button>
                 </div>
             </div>
         </div>
@@ -949,8 +872,8 @@
     <!-- Basemap Switcher (Top-Right) -->
     <div id="basemapSwitcher" role="group" aria-label="Selector de mapa base">
         <button class="basemap-btn" data-basemap="calles" title="Mapa de calles (Esri)">Calles</button>
-        <button class="basemap-btn active" data-basemap="hibrido" title="Vista satélite con calles y etiquetas (Atajo: S)">Satélite + Calles</button>
-        <button class="basemap-btn" data-basemap="satelite" title="Vista satelital pura">Satélite</button>
+        <button class="basemap-btn" data-basemap="satelite" title="Vista satelital rápida (Atajo: S)">Satélite</button>
+        <button class="basemap-btn" data-basemap="hibrido" title="Satélite con etiquetas de calles y lugares">Satélite + Calles</button>
         <button class="basemap-btn" data-basemap="osm" title="OpenStreetMap">OSM</button>
         <button class="basemap-btn" data-basemap="oscuro" title="Mapa oscuro de alto contraste">Oscuro</button>
     </div>
@@ -960,7 +883,7 @@
 
     <!-- Bottom-Right Coordinates & Zoom Indicator -->
     <div id="statusBar">
-        <div class="coord-pill" id="coordPill" title="Clic para copiar última coordenada del cursor">
+        <div class="coord-pill" id="coordPill" title="Clic para copiar coordenada del cursor">
             <span id="cursorCoords">10.16200, -67.99220</span>
             <span class="zoom-tag" id="zoomLevel">Z10</span>
         </div>
@@ -979,7 +902,7 @@
 
     <!-- Toast Notification -->
     <div id="toast">
-        <span id="toastText">Notificación</span>
+        <span id="toastText">Coordenadas copiadas al portapapeles</span>
         <button id="toastAction" class="toast-action" style="display:none;"></button>
     </div>
 
@@ -1015,7 +938,7 @@
             'use strict';
 
             // =========================================================================
-            // 1. CONFIGURACIÓN DE CATEGORÍAS Y UTILIDADES
+            // 1. CATEGORÍAS, COLORES Y UTILIDADES RÁPIDAS
             // =========================================================================
             const configuracionColores = {
                 'poste con transformador': '#ef4444',
@@ -1028,6 +951,19 @@
             const colorGenerico = '#94a3b8';
             const clavesOrdenadas = Object.keys(configuracionColores).sort((a, b) => b.length - a.length);
             const todasLasCategorias = [...clavesOrdenadas, 'generico'];
+            // Orden de dibujo: genérico abajo, elementos críticos arriba
+            const ordenDibujo = ['generico', 'casa', 'local', 'edificio', 'ente publico', 'poste', 'poste con transformador'];
+            const tipoAIndice = {};
+            const coloresPorIndice = [];
+            todasLasCategorias.forEach((t, i) => {
+                tipoAIndice[t] = i;
+                coloresPorIndice[i] = configuracionColores[t] || colorGenerico;
+            });
+            const ordenDibujoIndices = ordenDibujo.map(t => tipoAIndice[t]);
+
+            const TWO_PI = Math.PI * 2;
+            const DEG2RAD = Math.PI / 180;
+            const INV_4PI = 1 / (4 * Math.PI);
 
             function etiquetaCategoria(tipo) {
                 if (tipo === 'generico') return 'Otro (Genérico)';
@@ -1062,27 +998,42 @@
                 return Number.isFinite(num) ? num : NaN;
             }
 
-            function copyToClipboard(text, message) {
-                const onSuccess = () => mostrarNotificacion(message || `Copiado: ${text}`, 'success');
-                if (navigator.clipboard && window.isSecureContext) {
-                    navigator.clipboard.writeText(text).then(onSuccess).catch(() => fallbackCopy(text, onSuccess));
-                } else {
-                    fallbackCopy(text, onSuccess);
-                }
-            }
-
-            function fallbackCopy(text, callback) {
+            // Copia garantizada en file://, http:// y https:// (síncrona en gesto de clic)
+            function execCopyFallback(text) {
                 const ta = document.createElement('textarea');
                 ta.value = text;
+                ta.setAttribute('readonly', '');
                 ta.style.position = 'fixed';
-                ta.style.opacity = '0';
+                ta.style.top = '0';
+                ta.style.left = '-9999px';
                 document.body.appendChild(ta);
+                ta.focus();
                 ta.select();
+                ta.setSelectionRange(0, text.length);
+                let ok = false;
                 try {
-                    document.execCommand('copy');
-                    if (callback) callback();
-                } catch (_) {}
+                    ok = document.execCommand('copy');
+                } catch (_) {
+                    ok = false;
+                }
                 document.body.removeChild(ta);
+                return ok;
+            }
+
+            function copyToClipboard(text, message) {
+                const notify = () => mostrarNotificacion(message || `Coordenadas copiadas: ${text}`, 'success');
+
+                if (location.protocol !== 'file:' && navigator.clipboard && window.isSecureContext) {
+                    navigator.clipboard.writeText(text)
+                        .then(notify)
+                        .catch(() => { if (execCopyFallback(text)) notify(); });
+                } else {
+                    if (execCopyFallback(text)) {
+                        notify();
+                    } else if (navigator.clipboard) {
+                        navigator.clipboard.writeText(text).then(notify).catch(() => {});
+                    }
+                }
             }
 
             // =========================================================================
@@ -1112,7 +1063,7 @@
 
                 toastTimer = setTimeout(() => {
                     toastEl.classList.remove('show');
-                }, actionLabel ? 5500 : 3200);
+                }, actionLabel ? 5000 : 2800);
             }
 
             const loadingOverlay = document.getElementById('loadingOverlay');
@@ -1132,7 +1083,7 @@
             }
 
             // =========================================================================
-            // 3. INICIALIZACIÓN DEL MAPA Y CAPAS BASE (INCLUYENDO SATÉLITE E HÍBRIDO)
+            // 3. INICIALIZACIÓN DEL MAPA Y CAPAS BASE LIGERAS
             // =========================================================================
             const map = L.map('map', {
                 preferCanvas: true,
@@ -1140,11 +1091,12 @@
                 maxZoom: 21
             }).setView([10.1620, -67.9922], 10);
 
-            // Renderer Canvas compartido de alto rendimiento
-            const sharedCanvasRenderer = L.canvas({ padding: 0.5, tolerance: 5 });
-
-            // Definición de Mapas Base
-            const tileOptsCommon = { maxNativeZoom: 19, maxZoom: 21 };
+            const tileOptsCommon = {
+                maxNativeZoom: 19,
+                maxZoom: 21,
+                updateWhenZooming: false,
+                keepBuffer: 2
+            };
 
             const esriStreets = L.tileLayer(
                 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
@@ -1153,44 +1105,41 @@
 
             const esriImageryOnly = L.tileLayer(
                 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
-                { ...tileOptsCommon, attribution: 'Imagery &copy; Esri, Maxar, Earthstar Geographics' }
+                { ...tileOptsCommon, attribution: 'Imagery &copy; Esri, Maxar' }
             );
 
+            // Híbrido rápido: solo 2 capas (Esri Satélite + etiquetas ligeras de CARTO CDN)
             const esriHybridGroup = L.layerGroup([
                 L.tileLayer(
                     'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
                     { ...tileOptsCommon, zIndex: 1, attribution: 'Imagery &copy; Esri' }
                 ),
                 L.tileLayer(
-                    'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}',
-                    { ...tileOptsCommon, zIndex: 2, opacity: 0.85 }
-                ),
-                L.tileLayer(
-                    'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',
-                    { ...tileOptsCommon, zIndex: 3, opacity: 0.95 }
+                    'https://{s}.basemaps.cartocdn.com/rastertiles/voyager_only_labels/{z}/{x}/{y}{r}.png',
+                    { ...tileOptsCommon, zIndex: 2, subdomains: 'abcd', attribution: '&copy; CARTO' }
                 )
             ]);
 
             const osmLayer = L.tileLayer(
                 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
-                { maxNativeZoom: 19, maxZoom: 21, attribution: '&copy; OpenStreetMap contributors' }
+                { ...tileOptsCommon, attribution: '&copy; OpenStreetMap' }
             );
 
             const cartoDark = L.tileLayer(
                 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
-                { maxNativeZoom: 19, maxZoom: 21, subdomains: 'abcd', attribution: '&copy; OpenStreetMap &copy; CARTO' }
+                { ...tileOptsCommon, subdomains: 'abcd', attribution: '&copy; OpenStreetMap &copy; CARTO' }
             );
 
             const basemaps = {
                 calles: { layer: esriStreets, dark: false },
-                hibrido: { layer: esriHybridGroup, dark: true },
                 satelite: { layer: esriImageryOnly, dark: true },
+                hibrido: { layer: esriHybridGroup, dark: true },
                 osm: { layer: osmLayer, dark: false },
                 oscuro: { layer: cartoDark, dark: true }
             };
 
-            let activeBasemapKey = localStorage.getItem('visor_basemap') || 'hibrido';
-            if (!basemaps[activeBasemapKey]) activeBasemapKey = 'hibrido';
+            let activeBasemapKey = localStorage.getItem('visor_basemap') || 'satelite';
+            if (!basemaps[activeBasemapKey]) activeBasemapKey = 'satelite';
             basemaps[activeBasemapKey].layer.addTo(map);
 
             let currentRadius = 5;
@@ -1203,31 +1152,8 @@
             }
             updateBasemapUI();
 
-            function switchBasemap(key) {
-                if (!basemaps[key] || key === activeBasemapKey) return;
-                map.removeLayer(basemaps[activeBasemapKey].layer);
-                basemaps[key].layer.addTo(map);
-                activeBasemapKey = key;
-                localStorage.setItem('visor_basemap', key);
-                updateBasemapUI();
-
-                // Adaptar borde de los puntos para máximo contraste en satélite/oscuro
-                const newStroke = basemaps[key].dark ? '#ffffff' : '#0f172a';
-                if (newStroke !== currentStrokeColor) {
-                    currentStrokeColor = newStroke;
-                    for (let i = 0; i < globalData.length; i++) {
-                        globalData[i].marker.setStyle({ color: currentStrokeColor });
-                    }
-                }
-            }
-
-            document.getElementById('basemapSwitcher').addEventListener('click', (e) => {
-                const btn = e.target.closest('.basemap-btn');
-                if (btn) switchBasemap(btn.dataset.basemap);
-            });
-
             // =========================================================================
-            // 4. ESTADO GLOBAL, CAPAS Y TOOLTIP/POPUP LAZY (CERO SOBRECARGA DE RAM)
+            // 4. ESTADO GLOBAL Y MOTOR CANVAS ULTRA-RÁPIDO (BATCH + ÍNDICE ESPACIAL O(1))
             // =========================================================================
             let globalData = [];
             let currentWorkbook = null;
@@ -1239,20 +1165,234 @@
             let tempSearchPin = null;
             let isDrawing = false;
 
-            map.on(L.Draw.Event.DRAWSTART, () => {
-                isDrawing = true;
-                map.removeLayer(sharedTooltip);
-                map.closePopup();
-            });
-            map.on(L.Draw.Event.DRAWSTOP, () => {
-                isDrawing = false;
+            const visiblePorTipo = {};
+            const visiblePorIndice = new Uint8Array(todasLasCategorias.length);
+            todasLasCategorias.forEach((t, i) => {
+                visiblePorTipo[t] = true;
+                visiblePorIndice[i] = 1;
             });
 
-            // Un solo tooltip y popup compartidos para toda la aplicación (O(1) memoria)
+            // Capa Canvas personalizada: 0 objetos L.circleMarker, 7 draw calls totales, hit-test O(1)
+            const FastPointsLayer = L.Layer.extend({
+                PAD: 32,
+
+                onAdd(targetMap) {
+                    this._map = targetMap;
+                    this._canvas = L.DomUtil.create('canvas', 'leaflet-zoom-animated');
+                    this._canvas.style.position = 'absolute';
+                    this._canvas.style.top = '0';
+                    this._canvas.style.left = '0';
+                    this._canvas.style.pointerEvents = 'none';
+                    this._ctx = this._canvas.getContext('2d', { alpha: true });
+
+                    this._grid = new Map();
+                    this._visX = [];
+                    this._visY = [];
+                    this._visIdx = [];
+                    this._buckets = todasLasCategorias.map(() => []);
+                    this._redrawRaf = null;
+
+                    targetMap.getPane('overlayPane').appendChild(this._canvas);
+
+                    targetMap.on('moveend viewreset resize', this._redraw, this);
+                    targetMap.on('zoomanim', this._onZoomAnim, this);
+
+                    this._redraw();
+                },
+
+                onRemove(targetMap) {
+                    targetMap.off('moveend viewreset resize', this._redraw, this);
+                    targetMap.off('zoomanim', this._onZoomAnim, this);
+                    if (this._redrawRaf) cancelAnimationFrame(this._redrawRaf);
+                    L.DomUtil.remove(this._canvas);
+                },
+
+                scheduleRedraw() {
+                    if (this._redrawRaf) return;
+                    this._redrawRaf = requestAnimationFrame(() => {
+                        this._redrawRaf = null;
+                        this._redraw();
+                    });
+                },
+
+                _onZoomAnim(e) {
+                    if (!this._topLeftLatLng) return;
+                    const scale = this._map.getZoomScale(e.zoom, this._zoom);
+                    const offset = this._map._latLngToNewLayerPoint(this._topLeftLatLng, e.zoom, e.center);
+                    L.DomUtil.setTransform(this._canvas, offset, scale);
+                },
+
+                _redraw() {
+                    if (!this._map) return;
+                    const size = this._map.getSize();
+                    const pad = this.PAD;
+                    const w = size.x + pad * 2;
+                    const h = size.y + pad * 2;
+                    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+                    const targetW = Math.round(w * dpr);
+                    const targetH = Math.round(h * dpr);
+
+                    if (this._canvas.width !== targetW || this._canvas.height !== targetH) {
+                        this._canvas.width = targetW;
+                        this._canvas.height = targetH;
+                        this._canvas.style.width = w + 'px';
+                        this._canvas.style.height = h + 'px';
+                    }
+
+                    const topLeftLayerPt = this._map.containerPointToLayerPoint([-pad, -pad]);
+                    this._topLeftLatLng = this._map.layerPointToLatLng(topLeftLayerPt);
+                    this._zoom = this._map.getZoom();
+                    L.DomUtil.setTransform(this._canvas, topLeftLayerPt, 1);
+
+                    const ctx = this._ctx;
+                    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+                    ctx.clearRect(0, 0, w, h);
+
+                    // Reiniciar índice espacial y buckets
+                    const grid = this._grid;
+                    grid.clear();
+                    const visX = this._visX;
+                    const visY = this._visY;
+                    const visIdx = this._visIdx;
+                    visX.length = 0;
+                    visY.length = 0;
+                    visIdx.length = 0;
+
+                    const buckets = this._buckets;
+                    for (let c = 0; c < buckets.length; c++) buckets[c].length = 0;
+
+                    const n = globalData.length;
+                    if (n === 0) return;
+
+                    const r = currentRadius;
+                    const pixelOrigin = this._map.getPixelOrigin();
+                    const originX = pixelOrigin.x + topLeftLayerPt.x;
+                    const originY = pixelOrigin.y + topLeftLayerPt.y;
+                    const worldSize = 256 * Math.pow(2, this._zoom);
+                    const invWorld = 1 / worldSize;
+
+                    const minNx = (originX - r - 2) * invWorld;
+                    const maxNx = (originX + w + r + 2) * invWorld;
+                    const minNy = (originY - r - 2) * invWorld;
+                    const maxNy = (originY + h + r + 2) * invWorld;
+
+                    // 1 sola pasada: recorte por viewport + clasificación por color + indexado en grilla de 16px
+                    for (let i = 0; i < n; i++) {
+                        const pt = globalData[i];
+                        const catIdx = pt.tipoIdx;
+                        if (!visiblePorIndice[catIdx]) continue;
+
+                        const nx = pt.nx;
+                        const ny = pt.ny;
+                        if (nx < minNx || nx > maxNx || ny < minNy || ny > maxNy) continue;
+
+                        const cx = nx * worldSize - originX;
+                        const cy = ny * worldSize - originY;
+
+                        buckets[catIdx].push(cx, cy);
+
+                        const vPos = visIdx.length;
+                        visX.push(cx);
+                        visY.push(cy);
+                        visIdx.push(i);
+
+                        const cellKey = ((cx >> 4) << 16) | ((cy >> 4) & 0xffff);
+                        let cell = grid.get(cellKey);
+                        if (!cell) {
+                            cell = [];
+                            grid.set(cellKey, cell);
+                        }
+                        cell.push(vPos);
+                    }
+
+                    // Dibujo agrupado por color: máximo 7 draw calls en toda la pantalla
+                    ctx.lineWidth = 1.1;
+                    ctx.strokeStyle = currentStrokeColor;
+                    ctx.globalAlpha = 0.92;
+
+                    for (let k = 0; k < ordenDibujoIndices.length; k++) {
+                        const catIdx = ordenDibujoIndices[k];
+                        const coords = buckets[catIdx];
+                        const len = coords.length;
+                        if (len === 0) continue;
+
+                        ctx.fillStyle = coloresPorIndice[catIdx];
+                        ctx.beginPath();
+                        for (let j = 0; j < len; j += 2) {
+                            const x = coords[j];
+                            const y = coords[j + 1];
+                            ctx.moveTo(x + r, y);
+                            ctx.arc(x, y, r, 0, TWO_PI);
+                        }
+                        ctx.fill();
+                        ctx.stroke();
+                    }
+                },
+
+                // Búsqueda O(1) del punto más cercano bajo el cursor
+                hitTest(containerPoint) {
+                    if (this._visIdx.length === 0) return null;
+                    const mx = containerPoint.x + this.PAD;
+                    const my = containerPoint.y + this.PAD;
+                    const gx = mx >> 4;
+                    const gy = my >> 4;
+                    const hitR = currentRadius + 4;
+                    const hitRSq = hitR * hitR;
+
+                    let bestIdx = -1;
+                    let bestDistSq = hitRSq;
+
+                    for (let dx = -1; dx <= 1; dx++) {
+                        const cxKey = (gx + dx) << 16;
+                        for (let dy = -1; dy <= 1; dy++) {
+                            const cell = this._grid.get(cxKey | ((gy + dy) & 0xffff));
+                            if (!cell) continue;
+                            for (let i = cell.length - 1; i >= 0; i--) {
+                                const vPos = cell[i];
+                                const ddx = this._visX[vPos] - mx;
+                                const ddy = this._visY[vPos] - my;
+                                const distSq = ddx * ddx + ddy * ddy;
+                                if (distSq <= bestDistSq) {
+                                    bestDistSq = distSq;
+                                    bestIdx = this._visIdx[vPos];
+                                }
+                            }
+                        }
+                    }
+
+                    return bestIdx !== -1 ? globalData[bestIdx] : null;
+                }
+            });
+
+            const pointsLayer = new FastPointsLayer().addTo(map);
+
+            function switchBasemap(key) {
+                if (!basemaps[key] || key === activeBasemapKey) return;
+                map.removeLayer(basemaps[activeBasemapKey].layer);
+                basemaps[key].layer.addTo(map);
+                activeBasemapKey = key;
+                localStorage.setItem('visor_basemap', key);
+                updateBasemapUI();
+
+                const newStroke = basemaps[key].dark ? '#ffffff' : '#0f172a';
+                if (newStroke !== currentStrokeColor) {
+                    currentStrokeColor = newStroke;
+                    pointsLayer.scheduleRedraw();
+                }
+            }
+
+            document.getElementById('basemapSwitcher').addEventListener('click', (e) => {
+                const btn = e.target.closest('.basemap-btn');
+                if (btn) switchBasemap(btn.dataset.basemap);
+            });
+
+            // =========================================================================
+            // 5. INTERACCIÓN CON PUNTOS: HOVER O(1) + CLIC COPIA COORDENADAS Y POPUP
+            // =========================================================================
             const sharedTooltip = L.tooltip({
                 direction: 'top',
                 className: 'custom-tooltip',
-                offset: [0, -7],
+                offset: [0, -8],
                 opacity: 1
             });
 
@@ -1283,7 +1423,7 @@
                         shown++;
                     }
                 }
-                html += `<div style="margin-top:3px;font-size:10.5px;color:#38bdf8;">${pt.lat.toFixed(6)}, ${pt.lng.toFixed(6)}</div>`;
+                html += `<div style="margin-top:3px;font-size:10.5px;color:#38bdf8;">${pt.lat.toFixed(6)}, ${pt.lng.toFixed(6)} · Clic para copiar</div>`;
                 html += '</div>';
                 return html;
             }
@@ -1320,57 +1460,120 @@
                 `;
             }
 
-            // Delegación de eventos en el documento para el botón "Copiar coords" dentro del popup
+            // Botón "Copiar coords" dentro del popup (fase de captura porque Leaflet detiene propagación en popups)
             document.addEventListener('click', (e) => {
                 const btn = e.target.closest('[data-copy-coord]');
                 if (btn) {
                     const coord = btn.getAttribute('data-copy-coord');
                     copyToClipboard(coord, `Coordenadas copiadas: ${coord}`);
                 }
-            });
+            }, true);
 
-            // Crear FeatureGroups por categoría con eventos delegados (en vez de N listeners por marcador)
-            const layersPorTipo = {};
-            const visiblePorTipo = {};
+            // Hover O(1) + actualización ligera de coordenadas del cursor (throttled)
+            const mapContainer = map.getContainer();
+            const cursorCoordsEl = document.getElementById('cursorCoords');
+            const zoomLevelEl = document.getElementById('zoomLevel');
+            let lastCursorCoord = '10.16200, -67.99220';
+            let lastHoveredPoint = null;
+            let hoverRaf = null;
+            let pendingMouseEvent = null;
+            let lastCoordUpdateTs = 0;
+            let isDraggingMap = false;
 
-            todasLasCategorias.forEach(tipo => {
-                const group = L.featureGroup().addTo(map);
-                visiblePorTipo[tipo] = true;
-
-                group.on('mouseover', (e) => {
-                    if (isDrawing) return;
-                    const pt = e.layer && e.layer._pointRef;
-                    if (!pt) return;
-                    sharedTooltip
-                        .setLatLng(e.layer.getLatLng())
-                        .setContent(buildTooltipHtml(pt))
-                        .addTo(map);
-                });
-
-                group.on('mouseout', () => {
+            map.on('movestart', () => {
+                isDraggingMap = true;
+                if (lastHoveredPoint) {
+                    lastHoveredPoint = null;
                     map.removeLayer(sharedTooltip);
-                });
+                    mapContainer.style.cursor = '';
+                }
+            });
+            map.on('moveend', () => { isDraggingMap = false; });
 
-                group.on('click', (e) => {
+            map.on('mousemove', (e) => {
+                if (isDraggingMap) return;
+                pendingMouseEvent = e;
+                if (hoverRaf) return;
+
+                hoverRaf = requestAnimationFrame((ts) => {
+                    hoverRaf = null;
+                    const ev = pendingMouseEvent;
+                    if (!ev || isDraggingMap) return;
+
+                    // Actualizar coordenadas en la esquina como máximo ~12 veces/s (0 lag)
+                    if (ts - lastCoordUpdateTs > 80) {
+                        lastCoordUpdateTs = ts;
+                        lastCursorCoord = `${ev.latlng.lat.toFixed(5)}, ${ev.latlng.lng.toFixed(5)}`;
+                        cursorCoordsEl.textContent = lastCursorCoord;
+                    }
+
                     if (isDrawing) return;
-                    const pt = e.layer && e.layer._pointRef;
-                    if (!pt) return;
-                    const coordStr = `${pt.lat}, ${pt.lng}`;
-                    copyToClipboard(coordStr, `Coordenadas copiadas: ${coordStr}`);
-                    sharedPopup
-                        .setLatLng(e.layer.getLatLng())
-                        .setContent(buildPopupHtml(pt))
-                        .openOn(map);
-                });
 
-                layersPorTipo[tipo] = group;
+                    const hit = pointsLayer.hitTest(ev.containerPoint);
+                    if (hit !== lastHoveredPoint) {
+                        lastHoveredPoint = hit;
+                        if (hit) {
+                            mapContainer.style.cursor = 'pointer';
+                            sharedTooltip
+                                .setLatLng([hit.lat, hit.lng])
+                                .setContent(buildTooltipHtml(hit))
+                                .addTo(map);
+                        } else {
+                            mapContainer.style.cursor = '';
+                            map.removeLayer(sharedTooltip);
+                        }
+                    }
+                });
             });
 
+            map.on('mouseout', () => {
+                if (lastHoveredPoint) {
+                    lastHoveredPoint = null;
+                    mapContainer.style.cursor = '';
+                    map.removeLayer(sharedTooltip);
+                }
+            });
+
+            // CLIC EN UN PUNTO: copia coordenadas inmediatamente y abre popup con detalles
+            map.on('click', (e) => {
+                if (isDrawing) return;
+                if (e.originalEvent && e.originalEvent.target.closest('.leaflet-popup, .leaflet-control')) return;
+
+                const hit = pointsLayer.hitTest(e.containerPoint);
+                if (!hit) return;
+
+                const coordStr = `${hit.lat}, ${hit.lng}`;
+                copyToClipboard(coordStr, `Coordenadas copiadas: ${coordStr}`);
+
+                sharedPopup
+                    .setLatLng([hit.lat, hit.lng])
+                    .setContent(buildPopupHtml(hit))
+                    .openOn(map);
+            });
+
+            map.on('zoomend', () => {
+                zoomLevelEl.textContent = `Z${map.getZoom()}`;
+            });
+            document.getElementById('coordPill').addEventListener('click', () => {
+                copyToClipboard(lastCursorCoord, `Coordenada copiada: ${lastCursorCoord}`);
+            });
+
+            // =========================================================================
+            // 6. LEAFLET.DRAW (EN ESPAÑOL)
+            // =========================================================================
             const drawnItems = L.featureGroup().addTo(map);
 
-            // =========================================================================
-            // 5. LOCALIZACIÓN AL ESPAÑOL DE LEAFLET.DRAW Y CONTROL DE DIBUJO
-            // =========================================================================
+            map.on(L.Draw.Event.DRAWSTART, () => {
+                isDrawing = true;
+                lastHoveredPoint = null;
+                mapContainer.style.cursor = '';
+                map.removeLayer(sharedTooltip);
+                map.closePopup();
+            });
+            map.on(L.Draw.Event.DRAWSTOP, () => {
+                isDrawing = false;
+            });
+
             L.drawLocal.draw.toolbar.actions.title = 'Cancelar dibujo';
             L.drawLocal.draw.toolbar.actions.text = 'Cancelar';
             L.drawLocal.draw.toolbar.finish.title = 'Finalizar dibujo';
@@ -1413,7 +1616,7 @@
             map.addControl(drawControl);
 
             // =========================================================================
-            // 6. LEYENDA Y CONTADORES EN VIVO
+            // 7. LEYENDA Y CONTADORES EN VIVO
             // =========================================================================
             const leyendaContainer = document.getElementById('leyenda-container');
             const badgeTotalEl = document.getElementById('badgeTotal');
@@ -1434,42 +1637,38 @@
             renderLegend();
 
             function updateStatsUI() {
-                const counts = {};
-                todasLasCategorias.forEach(t => counts[t] = 0);
+                const counts = new Int32Array(todasLasCategorias.length);
                 let visibleCount = 0;
 
                 for (let i = 0; i < globalData.length; i++) {
-                    const t = globalData[i].tipo;
-                    counts[t] = (counts[t] || 0) + 1;
-                    if (visiblePorTipo[t]) visibleCount++;
+                    const idx = globalData[i].tipoIdx;
+                    counts[idx]++;
+                    if (visiblePorIndice[idx]) visibleCount++;
                 }
 
-                todasLasCategorias.forEach(t => {
-                    const el = document.getElementById(`count-${t}`);
-                    if (el) el.textContent = counts[t].toLocaleString('es-ES');
-                });
+                for (let i = 0; i < todasLasCategorias.length; i++) {
+                    const el = document.getElementById(`count-${todasLasCategorias[i]}`);
+                    if (el) el.textContent = counts[i].toLocaleString('es-ES');
+                }
 
                 const total = globalData.length;
                 badgeTotalEl.textContent = total === visibleCount
                     ? `${total.toLocaleString('es-ES')} puntos`
                     : `${visibleCount.toLocaleString('es-ES')} / ${total.toLocaleString('es-ES')}`;
 
-                const hasData = total > 0;
                 document.getElementById('btnFitBounds').disabled = visibleCount === 0;
                 document.getElementById('btnExportVisible').disabled = visibleCount === 0;
-                document.getElementById('btnClearAll').disabled = !hasData;
+                document.getElementById('btnClearAll').disabled = total === 0;
                 document.getElementById('btnUndo').disabled = undoStack.length === 0;
             }
 
             leyendaContainer.addEventListener('change', (e) => {
                 if (!e.target.classList.contains('filtro-tipo')) return;
                 const tipo = e.target.getAttribute('data-tipo');
-                visiblePorTipo[tipo] = e.target.checked;
-                if (e.target.checked) {
-                    map.addLayer(layersPorTipo[tipo]);
-                } else {
-                    map.removeLayer(layersPorTipo[tipo]);
-                }
+                const checked = e.target.checked;
+                visiblePorTipo[tipo] = checked;
+                visiblePorIndice[tipoAIndice[tipo]] = checked ? 1 : 0;
+                pointsLayer.scheduleRedraw();
                 updateStatsUI();
             });
 
@@ -1478,12 +1677,9 @@
                     cb.checked = checked;
                     const tipo = cb.getAttribute('data-tipo');
                     visiblePorTipo[tipo] = checked;
-                    if (checked) {
-                        if (!map.hasLayer(layersPorTipo[tipo])) map.addLayer(layersPorTipo[tipo]);
-                    } else {
-                        if (map.hasLayer(layersPorTipo[tipo])) map.removeLayer(layersPorTipo[tipo]);
-                    }
+                    visiblePorIndice[tipoAIndice[tipo]] = checked ? 1 : 0;
                 });
+                pointsLayer.scheduleRedraw();
                 updateStatsUI();
             }
 
@@ -1491,12 +1687,11 @@
             document.getElementById('btnSelectNone').addEventListener('click', () => setAllCategories(false));
 
             // =========================================================================
-            // 7. MOTOR DE CARGA DE EXCEL / CSV OPTIMIZADO (POR LOTES ASÍNCRONOS)
+            // 8. CARGA INSTANTÁNEA DE EXCEL / CSV (SIN CREAR MARCADORES NI NORMALIZAR BÚSQUEDA)
             // =========================================================================
             function detectSheetSchema(rows) {
                 if (!rows || rows.length === 0) return null;
 
-                // Recopilar claves de las primeras filas por si la fila 0 omite columnas vacías
                 const keySet = new Set();
                 const sampleLimit = Math.min(rows.length, 40);
                 for (let i = 0; i < sampleLimit; i++) {
@@ -1527,22 +1722,17 @@
                     return n.includes('tipo') || n.includes('categoria') || n.includes('elemento') || n.includes('estructura') || n.includes('clase');
                 });
 
-                // Si no se detectó por nombre de columna, inferir inspeccionando muestra de valores
                 if (!tipoKey) {
                     for (const k of allKeys) {
                         if (k === latKey || k === lonKey) continue;
-                        let hits = 0;
                         for (let i = 0; i < sampleLimit; i++) {
                             const val = normalizarTexto(rows[i][k]);
                             if (val && clavesOrdenadas.some(c => val === c || val.includes(c))) {
-                                hits++;
-                                if (hits >= 1) break;
+                                tipoKey = k;
+                                break;
                             }
                         }
-                        if (hits > 0) {
-                            tipoKey = k;
-                            break;
-                        }
+                        if (tipoKey) break;
                     }
                 }
 
@@ -1554,9 +1744,7 @@
                 if (!valorNormalizado) return 'generico';
                 for (let i = 0; i < clavesOrdenadas.length; i++) {
                     const clave = clavesOrdenadas[i];
-                    if (valorNormalizado === clave || valorNormalizado.includes(clave)) {
-                        return clave;
-                    }
+                    if (valorNormalizado === clave || valorNormalizado.includes(clave)) return clave;
                 }
                 return 'generico';
             }
@@ -1566,8 +1754,9 @@
                 const worksheet = currentWorkbook.Sheets[sheetName];
                 if (!worksheet) return;
 
-                setLoading(true, 'Leyendo hoja de cálculo...', `Analizando "${sheetName}"`, 10);
+                setLoading(true, 'Procesando hoja...', sheetName, 30);
 
+                // Un solo tick para pintar el indicador antes de parsear
                 setTimeout(() => {
                     const jsonData = XLSX.utils.sheet_to_json(worksheet, { defval: '' });
                     const schema = detectSheetSchema(jsonData);
@@ -1583,121 +1772,82 @@
                     }
 
                     const totalRows = jsonData.length;
-                    const chunkSize = 2500;
-                    let index = 0;
-                    let addedCount = 0;
-                    let skippedCount = 0;
-
-                    let minLat = Infinity, maxLat = -Infinity, minLng = Infinity, maxLng = -Infinity;
-                    const batchMarkersPorTipo = {};
-                    todasLasCategorias.forEach(t => batchMarkersPorTipo[t] = []);
-
-                    // Cache para clasificación rápida de strings repetidos (muy común en miles de filas)
+                    const latKey = schema.latKey;
+                    const lonKey = schema.lonKey;
+                    const tipoKey = schema.tipoKey;
                     const tipoCache = new Map();
 
-                    function processChunk() {
-                        const end = Math.min(index + chunkSize, totalRows);
+                    let addedCount = 0;
+                    let skippedCount = 0;
+                    let minLat = Infinity, maxLat = -Infinity, minLng = Infinity, maxLng = -Infinity;
 
-                        for (; index < end; index++) {
-                            const row = jsonData[index];
-                            const lat = parseCoord(row[schema.latKey]);
-                            const lng = parseCoord(row[schema.lonKey]);
+                    // Pre-proyección Mercator directa (sin objetos Leaflet -> ultra veloz)
+                    for (let i = 0; i < totalRows; i++) {
+                        const row = jsonData[i];
+                        const lat = parseCoord(row[latKey]);
+                        const lng = parseCoord(row[lonKey]);
 
-                            if (Number.isNaN(lat) || Number.isNaN(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) {
-                                skippedCount++;
-                                continue;
-                            }
-
-                            let tipoAsignado = 'generico';
-                            if (schema.tipoKey) {
-                                const rawVal = row[schema.tipoKey];
-                                if (rawVal !== '' && rawVal !== null && rawVal !== undefined) {
-                                    const rawKey = String(rawVal);
-                                    let cached = tipoCache.get(rawKey);
-                                    if (cached === undefined) {
-                                        cached = clasificarValor(normalizarTexto(rawKey));
-                                        tipoCache.set(rawKey, cached);
-                                    }
-                                    tipoAsignado = cached;
-                                }
-                            }
-
-                            const marker = L.circleMarker([lat, lng], {
-                                renderer: sharedCanvasRenderer,
-                                radius: currentRadius,
-                                fillColor: colorCategoria(tipoAsignado),
-                                color: currentStrokeColor,
-                                weight: 1.1,
-                                opacity: 0.95,
-                                fillOpacity: 0.9
-                            });
-
-                            const searchParts = [];
-                            if (schema.nombreKey && row[schema.nombreKey]) searchParts.push(row[schema.nombreKey]);
-                            if (schema.tipoKey && row[schema.tipoKey]) searchParts.push(row[schema.tipoKey]);
-                            for (let k = 0; k < Math.min(schema.extraKeys.length, 3); k++) {
-                                const ev = row[schema.extraKeys[k]];
-                                if (ev !== '' && ev !== undefined) searchParts.push(ev);
-                            }
-
-                            const ptObj = {
-                                lat,
-                                lng,
-                                data: row,
-                                tipo: tipoAsignado,
-                                marker,
-                                schema,
-                                searchText: normalizarTexto(searchParts.join(' '))
-                            };
-
-                            marker._pointRef = ptObj;
-                            batchMarkersPorTipo[tipoAsignado].push(marker);
-                            globalData.push(ptObj);
-                            addedCount++;
-
-                            if (lat < minLat) minLat = lat;
-                            if (lat > maxLat) maxLat = lat;
-                            if (lng < minLng) minLng = lng;
-                            if (lng > maxLng) maxLng = lng;
+                        if (Number.isNaN(lat) || Number.isNaN(lng) || lat < -85.0511 || lat > 85.0511 || lng < -180 || lng > 180) {
+                            skippedCount++;
+                            continue;
                         }
 
-                        const pct = 15 + Math.round((index / Math.max(totalRows, 1)) * 75);
-                        setLoading(true, 'Renderizando puntos...', `${index.toLocaleString('es-ES')} / ${totalRows.toLocaleString('es-ES')} registros`, pct);
-
-                        if (index < totalRows) {
-                            requestAnimationFrame(processChunk);
-                        } else {
-                            // Insertar todos los marcadores en bloque por categoría
-                            todasLasCategorias.forEach(tipo => {
-                                const arr = batchMarkersPorTipo[tipo];
-                                const grp = layersPorTipo[tipo];
-                                for (let i = 0; i < arr.length; i++) {
-                                    grp.addLayer(arr[i]);
+                        let tipoAsignado = 'generico';
+                        if (tipoKey) {
+                            const rawVal = row[tipoKey];
+                            if (rawVal !== '' && rawVal !== null && rawVal !== undefined) {
+                                const rawKey = String(rawVal);
+                                let cached = tipoCache.get(rawKey);
+                                if (cached === undefined) {
+                                    cached = clasificarValor(normalizarTexto(rawKey));
+                                    tipoCache.set(rawKey, cached);
                                 }
-                            });
-
-                            setLoading(false);
-                            updateStatsUI();
-
-                            const fileMeta = document.getElementById('fileMeta');
-                            fileMeta.style.display = 'block';
-                            fileMeta.innerHTML = `<strong>${escapeHtml(currentFileName)}</strong><br>` +
-                                `Hoja: ${escapeHtml(sheetName)} · ${addedCount.toLocaleString('es-ES')} válidos` +
-                                (skippedCount > 0 ? ` (${skippedCount} omitidos)` : '');
-
-                            if (addedCount > 0) {
-                                if (Number.isFinite(minLat)) {
-                                    map.fitBounds([[minLat, minLng], [maxLat, maxLng]], { padding: [36, 36], maxZoom: 18 });
-                                }
-                                mostrarNotificacion(`Se cargaron ${addedCount.toLocaleString('es-ES')} puntos correctamente.`, 'success');
-                            } else {
-                                mostrarNotificacion('No se detectaron coordenadas válidas en la hoja seleccionada.', 'error');
+                                tipoAsignado = cached;
                             }
                         }
+
+                        const sinLat = Math.sin(lat * DEG2RAD);
+                        const nx = (lng + 180) / 360;
+                        const ny = 0.5 - Math.log((1 + sinLat) / (1 - sinLat)) * INV_4PI;
+
+                        globalData.push({
+                            lat,
+                            lng,
+                            nx,
+                            ny,
+                            data: row,
+                            tipo: tipoAsignado,
+                            tipoIdx: tipoAIndice[tipoAsignado],
+                            schema
+                        });
+
+                        addedCount++;
+                        if (lat < minLat) minLat = lat;
+                        if (lat > maxLat) maxLat = lat;
+                        if (lng < minLng) minLng = lng;
+                        if (lng > maxLng) maxLng = lng;
                     }
 
-                    requestAnimationFrame(processChunk);
-                }, 30);
+                    setLoading(false);
+                    updateStatsUI();
+
+                    const fileMeta = document.getElementById('fileMeta');
+                    fileMeta.style.display = 'block';
+                    fileMeta.innerHTML = `<strong>${escapeHtml(currentFileName)}</strong><br>` +
+                        `Hoja: ${escapeHtml(sheetName)} · ${addedCount.toLocaleString('es-ES')} válidos` +
+                        (skippedCount > 0 ? ` (${skippedCount} omitidos)` : '');
+
+                    if (addedCount > 0) {
+                        if (Number.isFinite(minLat)) {
+                            map.fitBounds([[minLat, minLng], [maxLat, maxLng]], { padding: [36, 36], maxZoom: 18, animate: false });
+                        }
+                        pointsLayer.scheduleRedraw();
+                        mostrarNotificacion(`Se cargaron ${addedCount.toLocaleString('es-ES')} puntos.`, 'success');
+                    } else {
+                        pointsLayer.scheduleRedraw();
+                        mostrarNotificacion('No se detectaron coordenadas válidas en esta hoja.', 'error');
+                    }
+                }, 16);
             }
 
             function peekSheetRows(worksheet, maxRows = 25) {
@@ -1713,7 +1863,7 @@
             function handleFile(file) {
                 if (!file) return;
                 currentFileName = file.name;
-                setLoading(true, 'Cargando archivo...', file.name, 5);
+                setLoading(true, 'Leyendo archivo...', file.name, 15);
 
                 const reader = new FileReader();
                 reader.onload = (event) => {
@@ -1722,7 +1872,6 @@
                         currentWorkbook = XLSX.read(data, { type: 'array' });
                         const sheets = currentWorkbook.SheetNames;
 
-                        // Buscar automáticamente la primera hoja que tenga columnas de coordenadas (lectura ligera)
                         let bestSheet = sheets[0];
                         if (sheets.length > 1) {
                             for (let i = 0; i < sheets.length; i++) {
@@ -1769,23 +1918,15 @@
                 processWorksheet(e.target.value, false);
             });
 
-            // Drag & Drop en toda la ventana y en la zona de carga
+            // Drag & Drop global
             const dropOverlay = document.getElementById('dropOverlay');
             let dragCounter = 0;
-
-            window.addEventListener('dragenter', (e) => {
-                e.preventDefault();
-                dragCounter++;
-                dropOverlay.classList.add('active');
-            });
+            window.addEventListener('dragenter', (e) => { e.preventDefault(); dragCounter++; dropOverlay.classList.add('active'); });
             window.addEventListener('dragover', (e) => e.preventDefault());
             window.addEventListener('dragleave', (e) => {
                 e.preventDefault();
                 dragCounter--;
-                if (dragCounter <= 0) {
-                    dragCounter = 0;
-                    dropOverlay.classList.remove('active');
-                }
+                if (dragCounter <= 0) { dragCounter = 0; dropOverlay.classList.remove('active'); }
             });
             window.addEventListener('drop', (e) => {
                 e.preventDefault();
@@ -1797,7 +1938,7 @@
             });
 
             // =========================================================================
-            // 8. BÚSQUEDA RÁPIDA DE PUNTOS Y SALTO A COORDENADAS
+            // 9. BÚSQUEDA BAJO DEMANDA (CERO COSTO AL CARGAR)
             // =========================================================================
             const searchInput = document.getElementById('searchInput');
             const searchClear = document.getElementById('searchClear');
@@ -1811,6 +1952,20 @@
                 const lng = parseFloat(match[2].replace(',', '.'));
                 if (lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180) return { lat, lng };
                 return null;
+            }
+
+            function matchesPoint(pt, qNorm) {
+                const row = pt.data;
+                const s = pt.schema;
+                if (s.nombreKey && row[s.nombreKey] && normalizarTexto(row[s.nombreKey]).includes(qNorm)) return true;
+                if (s.tipoKey && row[s.tipoKey] && normalizarTexto(row[s.tipoKey]).includes(qNorm)) return true;
+                if (pt.tipo.includes(qNorm)) return true;
+                const limit = Math.min(s.extraKeys.length, 3);
+                for (let k = 0; k < limit; k++) {
+                    const ev = row[s.extraKeys[k]];
+                    if (ev !== '' && ev !== undefined && normalizarTexto(ev).includes(qNorm)) return true;
+                }
+                return false;
             }
 
             function runSearch() {
@@ -1842,7 +1997,7 @@
 
                 for (let i = 0; i < globalData.length && found < maxResults; i++) {
                     const pt = globalData[i];
-                    if (pt.searchText.includes(qNorm)) {
+                    if (matchesPoint(pt, qNorm)) {
                         const title = (pt.schema.nombreKey && pt.data[pt.schema.nombreKey])
                             ? pt.data[pt.schema.nombreKey]
                             : etiquetaCategoria(pt.tipo);
@@ -1868,7 +2023,7 @@
 
             searchInput.addEventListener('input', () => {
                 clearTimeout(searchDebounce);
-                searchDebounce = setTimeout(runSearch, 180);
+                searchDebounce = setTimeout(runSearch, 200);
             });
 
             searchClear.addEventListener('click', () => {
@@ -1891,7 +2046,7 @@
                     tempSearchPin = L.marker([lat, lng]).addTo(map)
                         .bindPopup(`<b>Coordenada buscada</b><br>${lat.toFixed(6)}, ${lng.toFixed(6)}`)
                         .openPopup();
-                    map.flyTo([lat, lng], 18, { duration: 0.7 });
+                    map.setView([lat, lng], 18);
                     searchResults.style.display = 'none';
                     return;
                 }
@@ -1900,18 +2055,18 @@
                 const pt = globalData[idx];
                 if (!pt) return;
 
-                // Asegurar que su capa esté visible
                 if (!visiblePorTipo[pt.tipo]) {
                     const cb = document.querySelector(`.filtro-tipo[data-tipo="${pt.tipo}"]`);
                     if (cb) {
                         cb.checked = true;
                         visiblePorTipo[pt.tipo] = true;
-                        map.addLayer(layersPorTipo[pt.tipo]);
+                        visiblePorIndice[pt.tipoIdx] = 1;
+                        pointsLayer.scheduleRedraw();
                         updateStatsUI();
                     }
                 }
 
-                map.flyTo([pt.lat, pt.lng], Math.max(map.getZoom(), 18), { duration: 0.65 });
+                map.setView([pt.lat, pt.lng], Math.max(map.getZoom(), 18));
                 sharedPopup
                     .setLatLng([pt.lat, pt.lng])
                     .setContent(buildPopupHtml(pt))
@@ -1920,7 +2075,7 @@
             });
 
             // =========================================================================
-            // 9. SELECCIÓN ESPACIAL ULTRA-RÁPIDA (CON PRE-FILTRO BOUNDING BOX)
+            // 10. SELECCIÓN ESPACIAL Y MODAL DE ACCIONES
             // =========================================================================
             const modalOverlay = document.getElementById('modalOverlay');
             const actionModal = document.getElementById('actionModal');
@@ -1930,14 +2085,12 @@
                 document.getElementById('modalCount').textContent =
                     `Se han detectado ${currentSelectedPoints.length.toLocaleString('es-ES')} puntos visibles dentro del área.`;
 
-                // Desglose por categoría
                 const counts = {};
                 for (let i = 0; i < currentSelectedPoints.length; i++) {
                     const t = currentSelectedPoints[i].tipo;
                     counts[t] = (counts[t] || 0) + 1;
                 }
-                const breakdownEl = document.getElementById('modalBreakdown');
-                breakdownEl.innerHTML = Object.entries(counts)
+                document.getElementById('modalBreakdown').innerHTML = Object.entries(counts)
                     .sort((a, b) => b[1] - a[1])
                     .map(([tipo, count]) => `
                         <span class="breakdown-chip">
@@ -1972,10 +2125,9 @@
                 currentSelectedPoints = [];
 
                 if (currentSelectionType === 'rectangle') {
-                    // Para rectángulo el Bounding Box es exacto (O(N) ultra rápido sin Turf)
                     for (let i = 0; i < globalData.length; i++) {
                         const pt = globalData[i];
-                        if (!visiblePorTipo[pt.tipo]) continue;
+                        if (!visiblePorIndice[pt.tipoIdx]) continue;
                         if (pt.lat >= south && pt.lat <= north && pt.lng >= west && pt.lng <= east) {
                             currentSelectedPoints.push(pt);
                         }
@@ -1985,18 +2137,17 @@
                     const radius = currentSelectionLayer.getRadius();
                     for (let i = 0; i < globalData.length; i++) {
                         const pt = globalData[i];
-                        if (!visiblePorTipo[pt.tipo]) continue;
+                        if (!visiblePorIndice[pt.tipoIdx]) continue;
                         if (pt.lat < south || pt.lat > north || pt.lng < west || pt.lng > east) continue;
                         if (map.distance(center, [pt.lat, pt.lng]) <= radius) {
                             currentSelectedPoints.push(pt);
                         }
                     }
                 } else {
-                    // Polígono: Pre-filtro BBox + Turf booleanPointInPolygon sin crear objetos Feature
                     const polygonGeoJSON = currentSelectionLayer.toGeoJSON();
                     for (let i = 0; i < globalData.length; i++) {
                         const pt = globalData[i];
-                        if (!visiblePorTipo[pt.tipo]) continue;
+                        if (!visiblePorIndice[pt.tipoIdx]) continue;
                         if (pt.lat < south || pt.lat > north || pt.lng < west || pt.lng > east) continue;
                         if (turf.booleanPointInPolygon([pt.lng, pt.lat], polygonGeoJSON)) {
                             currentSelectedPoints.push(pt);
@@ -2013,7 +2164,6 @@
                 }
             });
 
-            // Exportación reutilizable (XLSX o CSV)
             function exportarPuntos(puntos, nombreBase, formato = 'xlsx') {
                 if (!puntos || puntos.length === 0) return;
                 const rows = puntos.map(p => p.data);
@@ -2050,14 +2200,8 @@
             });
 
             document.getElementById('btnConfirmDelete').addEventListener('click', () => {
-                // Eliminación en O(N) usando Set + soporte Deshacer
                 const toDelete = currentSelectedPoints.slice();
                 const deleteSet = new Set(toDelete);
-
-                for (let i = 0; i < toDelete.length; i++) {
-                    const pt = toDelete[i];
-                    layersPorTipo[pt.tipo].removeLayer(pt.marker);
-                }
 
                 globalData = globalData.filter(pt => !deleteSet.has(pt));
                 undoStack.push(toDelete);
@@ -2069,8 +2213,10 @@
                 }
                 map.closePopup();
                 map.removeLayer(sharedTooltip);
+                lastHoveredPoint = null;
 
                 cerrarModal();
+                pointsLayer.scheduleRedraw();
                 updateStatsUI();
                 mostrarNotificacion(
                     `${toDelete.length.toLocaleString('es-ES')} puntos eliminados.`,
@@ -2084,64 +2230,48 @@
                 if (undoStack.length === 0) return;
                 const restored = undoStack.pop();
                 for (let i = 0; i < restored.length; i++) {
-                    const pt = restored[i];
-                    pt.marker.setRadius(currentRadius);
-                    pt.marker.setStyle({ color: currentStrokeColor });
-                    layersPorTipo[pt.tipo].addLayer(pt.marker);
-                    globalData.push(pt);
+                    globalData.push(restored[i]);
                 }
+                pointsLayer.scheduleRedraw();
                 updateStatsUI();
                 mostrarNotificacion(`Se restauraron ${restored.length.toLocaleString('es-ES')} puntos.`, 'success');
             }
 
             document.getElementById('btnUndo').addEventListener('click', deshacerUltimaEliminacion);
 
-            document.getElementById('btnCancel').addEventListener('click', () => {
+            function cancelSelectionModal() {
                 if (currentSelectionLayer) {
                     drawnItems.removeLayer(currentSelectionLayer);
                     currentSelectionLayer = null;
                 }
                 cerrarModal();
-            });
-
-            modalOverlay.addEventListener('click', () => {
-                if (currentSelectionLayer) {
-                    drawnItems.removeLayer(currentSelectionLayer);
-                    currentSelectionLayer = null;
-                }
-                cerrarModal();
-            });
+            }
+            document.getElementById('btnCancel').addEventListener('click', cancelSelectionModal);
+            modalOverlay.addEventListener('click', cancelSelectionModal);
 
             // =========================================================================
-            // 10. CONTROLES DE VISUALIZACIÓN, TAMAÑO, EXPORTAR VISIBLES Y ATAJOS
+            // 11. CONTROLES ADICIONALES Y ATAJOS
             // =========================================================================
             const radiusSlider = document.getElementById('radiusSlider');
             const radiusVal = document.getElementById('radiusVal');
-            let radiusRaf = null;
-
             radiusSlider.addEventListener('input', () => {
                 currentRadius = parseFloat(radiusSlider.value);
                 radiusVal.textContent = `${currentRadius}px`;
-                if (radiusRaf) cancelAnimationFrame(radiusRaf);
-                radiusRaf = requestAnimationFrame(() => {
-                    for (let i = 0; i < globalData.length; i++) {
-                        globalData[i].marker.setRadius(currentRadius);
-                    }
-                });
+                pointsLayer.scheduleRedraw();
             });
 
             document.getElementById('btnFitBounds').addEventListener('click', () => {
                 let minLat = Infinity, maxLat = -Infinity, minLng = Infinity, maxLng = -Infinity;
                 for (let i = 0; i < globalData.length; i++) {
                     const pt = globalData[i];
-                    if (!visiblePorTipo[pt.tipo]) continue;
+                    if (!visiblePorIndice[pt.tipoIdx]) continue;
                     if (pt.lat < minLat) minLat = pt.lat;
                     if (pt.lat > maxLat) maxLat = pt.lat;
                     if (pt.lng < minLng) minLng = pt.lng;
                     if (pt.lng > maxLng) maxLng = pt.lng;
                 }
                 if (Number.isFinite(minLat)) {
-                    map.fitBounds([[minLat, minLng], [maxLat, maxLng]], { padding: [36, 36], maxZoom: 18 });
+                    map.fitBounds([[minLat, minLng], [maxLat, maxLng]], { padding: [36, 36], maxZoom: 18, animate: false });
                 }
             });
 
@@ -2154,7 +2284,7 @@
                 navigator.geolocation.getCurrentPosition(
                     (pos) => {
                         const { latitude, longitude } = pos.coords;
-                        map.flyTo([latitude, longitude], 16, { duration: 0.8 });
+                        map.setView([latitude, longitude], 16);
                         L.circleMarker([latitude, longitude], {
                             radius: 7,
                             color: '#ffffff',
@@ -2169,7 +2299,7 @@
             });
 
             document.getElementById('btnExportVisible').addEventListener('click', () => {
-                const visibles = globalData.filter(pt => visiblePorTipo[pt.tipo]);
+                const visibles = globalData.filter(pt => visiblePorIndice[pt.tipoIdx]);
                 exportarPuntos(visibles, 'puntos_visibles', 'xlsx');
             });
 
@@ -2181,14 +2311,15 @@
                     if (undoStack.length > 15) undoStack.shift();
                 }
                 globalData = [];
-                todasLasCategorias.forEach(t => layersPorTipo[t].clearLayers());
                 drawnItems.clearLayers();
                 map.closePopup();
                 map.removeLayer(sharedTooltip);
+                lastHoveredPoint = null;
                 if (tempSearchPin) {
                     map.removeLayer(tempSearchPin);
                     tempSearchPin = null;
                 }
+                pointsLayer.scheduleRedraw();
                 if (!silent) {
                     document.getElementById('fileMeta').style.display = 'none';
                     document.getElementById('sheetSelectorWrap').style.display = 'none';
@@ -2207,39 +2338,22 @@
                 toggleIcon.innerHTML = isOpen
                     ? '<polyline points="15 18 9 12 15 6"></polyline>'
                     : '<polyline points="9 18 15 12 9 6"></polyline>';
-                setTimeout(() => map.invalidateSize(), 300);
+                setTimeout(() => map.invalidateSize(), 220);
             }
             togglePanelBtn.addEventListener('click', togglePanel);
-
-            // Barra de coordenadas y zoom en vivo
-            const cursorCoordsEl = document.getElementById('cursorCoords');
-            const zoomLevelEl = document.getElementById('zoomLevel');
-            let lastCursorCoord = '10.16200, -67.99220';
-
-            map.on('mousemove', (e) => {
-                lastCursorCoord = `${e.latlng.lat.toFixed(5)}, ${e.latlng.lng.toFixed(5)}`;
-                cursorCoordsEl.textContent = lastCursorCoord;
-            });
-            map.on('zoomend', () => {
-                zoomLevelEl.textContent = `Z${map.getZoom()}`;
-            });
-            document.getElementById('coordPill').addEventListener('click', () => {
-                copyToClipboard(lastCursorCoord, `Coordenada copiada: ${lastCursorCoord}`);
-            });
 
             // Atajos de teclado (S: alternar Satélite / Calles, P: panel, Escape: cerrar modal)
             document.addEventListener('keydown', (e) => {
                 if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.tagName === 'TEXTAREA') return;
                 if (e.key === 's' || e.key === 'S') {
-                    switchBasemap(activeBasemapKey === 'hibrido' ? 'calles' : 'hibrido');
+                    switchBasemap(activeBasemapKey === 'satelite' ? 'calles' : 'satelite');
                 } else if (e.key === 'p' || e.key === 'P') {
                     togglePanel();
                 } else if (e.key === 'Escape' && actionModal.style.display === 'block') {
-                    document.getElementById('btnCancel').click();
+                    cancelSelectionModal();
                 }
             });
 
-            // Estado inicial
             updateStatsUI();
         })();
     </script>
