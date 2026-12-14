@@ -3,383 +3,2245 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Visor y Extractor de Coordenadas</title>
-    
+    <title>Visor y Extractor Geográfico de Coordenadas</title>
+
     <!-- Leaflet CSS -->
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <!-- Leaflet Draw CSS -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.draw/1.0.4/leaflet.draw.css" />
-    
+
     <style>
-        body, html { margin: 0; padding: 0; height: 100%; font-family: Arial, sans-serif; }
-        #map { height: 100%; width: 100%; }
-        #panel {
-            position: absolute;
-            top: 10px;
-            left: 50px;
-            z-index: 1000;
-            background: white;
-            padding: 15px;
-            border-radius: 5px;
-            box-shadow: 0 2px 5px rgba(0,0,0,0.3);
-            max-width: 300px;
-        }
-        button, input[type="file"] { margin-top: 10px; padding: 8px; cursor: pointer; width: 100%; box-sizing: border-box; font-family: inherit; }
-        .leyenda { margin-top: 15px; font-size: 13px; border-top: 1px solid #ccc; padding-top: 10px; }
-        .leyenda-item { display: flex; align-items: center; margin-bottom: 6px; cursor: pointer; }
-        .leyenda-item input { margin-right: 8px; cursor: pointer; }
-        .color-box { width: 14px; height: 14px; margin-right: 8px; border: 1px solid #555; border-radius: 50%; }
-        
-        .custom-tooltip {
-            background: rgba(255, 255, 255, 0.95);
-            border: 1px solid #333;
-            border-radius: 4px;
-            padding: 5px;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
-            color: #333;
+        :root {
+            --bg-panel: rgba(255, 255, 255, 0.94);
+            --bg-surface: #f8fafc;
+            --bg-hover: #f1f5f9;
+            --text-primary: #0f172a;
+            --text-secondary: #475569;
+            --text-muted: #94a3b8;
+            --border: #e2e8f0;
+            --accent: #2563eb;
+            --accent-hover: #1d4ed8;
+            --success: #10b981;
+            --success-hover: #059669;
+            --danger: #ef4444;
+            --danger-hover: #dc2626;
+            --warning: #f59e0b;
+            --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.14);
+            --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.1);
+            --radius: 12px;
         }
 
+        * { box-sizing: border-box; }
+
+        body, html {
+            margin: 0;
+            padding: 0;
+            height: 100%;
+            width: 100%;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif;
+            color: var(--text-primary);
+            overflow: hidden;
+            background: #1e293b;
+        }
+
+        #map {
+            height: 100%;
+            width: 100%;
+            z-index: 1;
+        }
+
+        /* Drag & Drop global overlay */
+        #dropOverlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 4000;
+            background: rgba(37, 99, 235, 0.18);
+            backdrop-filter: blur(4px);
+            border: 4px dashed var(--accent);
+            align-items: center;
+            justify-content: center;
+            pointer-events: none;
+        }
+        #dropOverlay.active { display: flex; }
+        .drop-card {
+            background: white;
+            padding: 28px 42px;
+            border-radius: 16px;
+            box-shadow: var(--shadow-md);
+            text-align: center;
+        }
+        .drop-card h2 { margin: 8px 0 4px; font-size: 20px; color: var(--accent); }
+        .drop-card p { margin: 0; color: var(--text-secondary); font-size: 14px; }
+
+        /* Toggle sidebar button */
+        #togglePanelBtn {
+            position: fixed;
+            top: 12px;
+            left: 12px;
+            z-index: 1100;
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            background: var(--bg-panel);
+            backdrop-filter: blur(10px);
+            box-shadow: var(--shadow-sm);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-primary);
+            transition: transform 0.2s, background 0.2s, left 0.28s ease;
+        }
+        #togglePanelBtn:hover { background: #ffffff; }
+        body.panel-open #togglePanelBtn { left: 344px; }
+
+        /* Move Leaflet top-left controls so they never collide with the sidebar */
+        .leaflet-top.leaflet-left {
+            transition: left 0.28s ease;
+            left: 56px;
+        }
+        body.panel-open .leaflet-top.leaflet-left {
+            left: 392px;
+        }
+
+        /* Sidebar Panel */
+        #panel {
+            position: fixed;
+            top: 12px;
+            left: 12px;
+            bottom: 12px;
+            width: 324px;
+            z-index: 1050;
+            background: var(--bg-panel);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.6);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow-md);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            transition: transform 0.28s ease, opacity 0.25s ease;
+        }
+        body:not(.panel-open) #panel {
+            transform: translateX(-350px);
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .panel-header {
+            padding: 14px 16px 12px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+            color: #ffffff;
+        }
+        .panel-title {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 700;
+            font-size: 15px;
+            letter-spacing: -0.01em;
+        }
+        .badge-total {
+            background: rgba(255, 255, 255, 0.16);
+            color: #f8fafc;
+            font-size: 11px;
+            font-weight: 600;
+            padding: 3px 8px;
+            border-radius: 999px;
+            white-space: nowrap;
+        }
+
+        .panel-body {
+            flex: 1;
+            overflow-y: auto;
+            padding: 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+        .panel-body::-webkit-scrollbar { width: 6px; }
+        .panel-body::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 6px; }
+
+        .section-card {
+            background: #ffffff;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 12px;
+        }
+        .section-title {
+            font-size: 12px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: var(--text-secondary);
+            margin: 0 0 10px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        /* Upload Dropzone */
+        .upload-zone {
+            border: 2px dashed #cbd5e1;
+            border-radius: 9px;
+            padding: 14px 10px;
+            text-align: center;
+            cursor: pointer;
+            background: var(--bg-surface);
+            transition: border-color 0.2s, background 0.2s;
+            display: block;
+        }
+        .upload-zone:hover, .upload-zone.dragover {
+            border-color: var(--accent);
+            background: #eff6ff;
+        }
+        .upload-zone input { display: none; }
+        .upload-zone-title {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-top: 6px;
+        }
+        .upload-zone-sub {
+            font-size: 11px;
+            color: var(--text-muted);
+            margin-top: 2px;
+        }
+
+        .upload-options {
+            margin-top: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+        .upload-options label {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            cursor: pointer;
+        }
+
+        #sheetSelectorWrap {
+            display: none;
+            margin-top: 8px;
+        }
+        #sheetSelectorWrap label {
+            display: block;
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            margin-bottom: 4px;
+        }
+        #sheetSelector {
+            width: 100%;
+            padding: 6px 8px;
+            font-size: 12px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            background: white;
+            color: var(--text-primary);
+        }
+
+        #fileMeta {
+            display: none;
+            margin-top: 8px;
+            padding: 7px 9px;
+            background: #f0fdf4;
+            border: 1px solid #bbf7d0;
+            border-radius: 7px;
+            font-size: 11.5px;
+            color: #166534;
+            line-height: 1.4;
+            word-break: break-word;
+        }
+
+        /* Search box */
+        .search-wrap {
+            position: relative;
+        }
+        .search-input {
+            width: 100%;
+            padding: 8px 30px 8px 30px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-size: 12.5px;
+            outline: none;
+            background: var(--bg-surface);
+            transition: border-color 0.2s, background 0.2s;
+        }
+        .search-input:focus {
+            border-color: var(--accent);
+            background: #ffffff;
+        }
+        .search-icon {
+            position: absolute;
+            left: 9px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-muted);
+            pointer-events: none;
+        }
+        .search-clear {
+            position: absolute;
+            right: 6px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            cursor: pointer;
+            font-size: 15px;
+            display: none;
+            padding: 2px 5px;
+        }
+        .search-results {
+            display: none;
+            margin-top: 6px;
+            max-height: 185px;
+            overflow-y: auto;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            background: #ffffff;
+        }
+        .search-item {
+            padding: 7px 10px;
+            font-size: 12px;
+            cursor: pointer;
+            border-bottom: 1px solid #f1f5f9;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .search-item:last-child { border-bottom: none; }
+        .search-item:hover { background: var(--bg-hover); }
+        .search-item-dot {
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+        .search-item-text {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            flex: 1;
+        }
+        .search-item-sub {
+            font-size: 10.5px;
+            color: var(--text-muted);
+            display: block;
+        }
+
+        /* Legend / Filters */
+        .legend-actions {
+            display: flex;
+            gap: 6px;
+        }
+        .mini-link {
+            background: none;
+            border: none;
+            color: var(--accent);
+            font-size: 11px;
+            font-weight: 600;
+            cursor: pointer;
+            padding: 0;
+        }
+        .mini-link:hover { text-decoration: underline; }
+
+        .leyenda-list {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+        .leyenda-item {
+            display: flex;
+            align-items: center;
+            padding: 5px 7px;
+            border-radius: 7px;
+            cursor: pointer;
+            font-size: 12.5px;
+            transition: background 0.15s;
+            user-select: none;
+        }
+        .leyenda-item:hover { background: var(--bg-hover); }
+        .leyenda-item input {
+            margin: 0 8px 0 0;
+            cursor: pointer;
+            accent-color: var(--accent);
+        }
+        .color-box {
+            width: 12px;
+            height: 12px;
+            margin-right: 8px;
+            border: 1.5px solid rgba(0, 0, 0, 0.45);
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+        .leyenda-label {
+            flex: 1;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .leyenda-count {
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            background: var(--bg-surface);
+            border: 1px solid var(--border);
+            padding: 1px 7px;
+            border-radius: 999px;
+            min-width: 26px;
+            text-align: center;
+        }
+
+        /* Point Size Slider */
+        .slider-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+        .slider-row input[type="range"] {
+            flex: 1;
+            accent-color: var(--accent);
+            cursor: pointer;
+        }
+        .slider-val {
+            font-weight: 700;
+            color: var(--text-primary);
+            min-width: 28px;
+            text-align: right;
+        }
+
+        /* Action Buttons in Sidebar */
+        .btn-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            padding: 8px 10px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            background: #ffffff;
+            color: var(--text-primary);
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.15s, border-color 0.15s, transform 0.1s;
+            font-family: inherit;
+        }
+        .btn:hover:not(:disabled) { background: var(--bg-hover); border-color: #cbd5e1; }
+        .btn:active:not(:disabled) { transform: scale(0.98); }
+        .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+        .btn-primary {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: #ffffff;
+        }
+        .btn-primary:hover:not(:disabled) { background: var(--accent-hover); border-color: var(--accent-hover); }
+        .btn-success {
+            background: var(--success);
+            border-color: var(--success);
+            color: #ffffff;
+        }
+        .btn-success:hover:not(:disabled) { background: var(--success-hover); border-color: var(--success-hover); }
+        .btn-danger-outline {
+            color: var(--danger);
+            border-color: #fecaca;
+            background: #fef2f2;
+        }
+        .btn-danger-outline:hover:not(:disabled) { background: #fee2e2; border-color: #fca5a5; }
+        .btn-full { grid-column: 1 / -1; }
+
+        /* Top-Right Basemap Switcher */
+        #basemapSwitcher {
+            position: fixed;
+            top: 12px;
+            right: 12px;
+            z-index: 1050;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            padding: 4px;
+            background: var(--bg-panel);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.7);
+            border-radius: 11px;
+            box-shadow: var(--shadow-md);
+            flex-wrap: wrap;
+            max-width: calc(100vw - 80px);
+        }
+        .basemap-btn {
+            border: none;
+            background: transparent;
+            color: var(--text-secondary);
+            padding: 7px 11px;
+            border-radius: 8px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            transition: all 0.16s ease;
+            font-family: inherit;
+        }
+        .basemap-btn:hover {
+            background: rgba(15, 23, 42, 0.06);
+            color: var(--text-primary);
+        }
+        .basemap-btn.active {
+            background: var(--accent);
+            color: #ffffff;
+            box-shadow: 0 2px 6px rgba(37, 99, 235, 0.35);
+        }
+
+        /* Bottom-Right Quick Status / Coordinates */
+        #statusBar {
+            position: fixed;
+            bottom: 14px;
+            right: 12px;
+            z-index: 1040;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .coord-pill {
+            background: rgba(15, 23, 42, 0.85);
+            color: #f8fafc;
+            backdrop-filter: blur(8px);
+            padding: 6px 12px;
+            border-radius: 8px;
+            font-size: 11.5px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            box-shadow: var(--shadow-sm);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            cursor: pointer;
+        }
+        .coord-pill span.zoom-tag {
+            color: #93c5fd;
+            font-weight: 600;
+        }
+
+        /* Custom Tooltip & Popup */
+        .custom-tooltip {
+            background: rgba(15, 23, 42, 0.94);
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            border-radius: 8px;
+            padding: 8px 10px;
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3);
+            color: #f8fafc;
+            font-size: 11.5px;
+            line-height: 1.45;
+        }
+        .leaflet-tooltip-top.custom-tooltip::before {
+            border-top-color: rgba(15, 23, 42, 0.94);
+        }
+        .popup-header {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            margin-bottom: 8px;
+            padding-bottom: 6px;
+            border-bottom: 1px solid var(--border);
+        }
+        .popup-dot {
+            width: 11px;
+            height: 11px;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+        .popup-title {
+            font-weight: 700;
+            font-size: 13px;
+            color: var(--text-primary);
+        }
+        .popup-table {
+            max-height: 210px;
+            overflow-y: auto;
+            font-size: 11.5px;
+            line-height: 1.5;
+        }
+        .popup-row {
+            display: flex;
+            gap: 6px;
+            padding: 2px 0;
+            border-bottom: 1px dashed #f1f5f9;
+        }
+        .popup-key {
+            font-weight: 600;
+            color: var(--text-secondary);
+            min-width: 85px;
+        }
+        .popup-val {
+            color: var(--text-primary);
+            word-break: break-word;
+        }
+        .popup-actions {
+            display: flex;
+            gap: 6px;
+            margin-top: 10px;
+            padding-top: 8px;
+            border-top: 1px solid var(--border);
+        }
+        .popup-action-btn {
+            flex: 1;
+            text-align: center;
+            padding: 5px 8px;
+            font-size: 11.5px;
+            font-weight: 600;
+            border-radius: 6px;
+            border: 1px solid var(--border);
+            background: var(--bg-surface);
+            color: var(--text-primary);
+            text-decoration: none;
+            cursor: pointer;
+        }
+        .popup-action-btn:hover { background: var(--bg-hover); }
+
+        /* Loading Overlay */
+        #loadingOverlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 3500;
+            background: rgba(15, 23, 42, 0.55);
+            backdrop-filter: blur(4px);
+            align-items: center;
+            justify-content: center;
+        }
+        #loadingOverlay.show { display: flex; }
+        .loading-box {
+            background: #ffffff;
+            padding: 24px 28px;
+            border-radius: 14px;
+            box-shadow: var(--shadow-md);
+            width: 320px;
+            text-align: center;
+        }
+        .loading-title { font-weight: 700; font-size: 15px; margin-bottom: 6px; }
+        .loading-sub { font-size: 12.5px; color: var(--text-secondary); margin-bottom: 14px; }
+        .progress-track {
+            width: 100%;
+            height: 8px;
+            background: #e2e8f0;
+            border-radius: 999px;
+            overflow: hidden;
+        }
+        .progress-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, var(--accent), #38bdf8);
+            border-radius: 999px;
+            transition: width 0.12s linear;
+        }
+
+        /* Toast Notification */
         #toast {
             visibility: hidden;
-            min-width: 250px;
-            background-color: #2ecc71;
-            color: #fff;
-            text-align: center;
-            border-radius: 5px;
-            padding: 12px;
+            min-width: 260px;
+            max-width: 90vw;
+            background: #0f172a;
+            color: #ffffff;
+            border-radius: 10px;
+            padding: 11px 16px;
             position: fixed;
-            z-index: 2000;
+            z-index: 3600;
             left: 50%;
-            bottom: 30px;
-            font-size: 14px;
-            font-weight: bold;
-            transform: translateX(-50%);
-            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+            bottom: 24px;
+            font-size: 13px;
+            font-weight: 500;
+            transform: translateX(-50%) translateY(12px);
+            box-shadow: var(--shadow-md);
             opacity: 0;
-            transition: opacity 0.3s, bottom 0.3s;
+            transition: opacity 0.25s, transform 0.25s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
         }
-        #toast.show { visibility: visible; opacity: 1; bottom: 50px; }
+        #toast.show {
+            visibility: visible;
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+        #toast.toast-success { background: #065f46; }
+        #toast.toast-error { background: #991b1b; }
+        #toast.toast-info { background: #0f172a; }
+        .toast-action {
+            background: rgba(255, 255, 255, 0.2);
+            color: #ffffff;
+            border: none;
+            border-radius: 6px;
+            padding: 4px 10px;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .toast-action:hover { background: rgba(255, 255, 255, 0.32); }
 
-        /* Estilos del Modal de Acción */
+        /* Action Modal */
         #modalOverlay {
-            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
-            background: rgba(0,0,0,0.6); z-index: 2999;
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.58);
+            backdrop-filter: blur(3px);
+            z-index: 2999;
         }
         #actionModal {
-            display: none; position: fixed; top: 50%; left: 50%;
-            transform: translate(-50%, -50%); background: white; padding: 25px;
-            border-radius: 8px; box-shadow: 0 4px 15px rgba(0,0,0,0.4);
-            z-index: 3000; text-align: center; width: 320px;
+            display: none;
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: #ffffff;
+            padding: 22px;
+            border-radius: 14px;
+            box-shadow: 0 20px 45px rgba(15, 23, 42, 0.35);
+            z-index: 3000;
+            width: 370px;
+            max-width: calc(100vw - 24px);
         }
-        #actionModal h3 { margin-top: 0; color: #333; font-size: 18px; }
-        #modalCount { font-size: 14px; color: #555; margin-bottom: 20px; }
-        .modal-btn { 
-            display: block; width: 100%; margin: 8px 0; padding: 10px; 
-            border: none; border-radius: 4px; color: white; font-weight: bold; font-size: 14px;
+        #actionModal h3 {
+            margin: 0 0 6px;
+            font-size: 17px;
+            color: var(--text-primary);
         }
-        .btn-download { background-color: #2ecc71; }
-        .btn-delete { background-color: #e74c3c; }
-        .btn-cancel { background-color: #95a5a6; }
-        .btn-download:hover { background-color: #27ae60; }
-        .btn-delete:hover { background-color: #c0392b; }
-        .btn-cancel:hover { background-color: #7f8c8d; }
+        #modalCount {
+            font-size: 13px;
+            color: var(--text-secondary);
+            margin: 0 0 12px;
+        }
+        .modal-breakdown {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-bottom: 16px;
+            padding: 10px;
+            background: var(--bg-surface);
+            border: 1px solid var(--border);
+            border-radius: 9px;
+            max-height: 110px;
+            overflow-y: auto;
+        }
+        .breakdown-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 11.5px;
+            background: #ffffff;
+            border: 1px solid var(--border);
+            padding: 3px 8px;
+            border-radius: 999px;
+            font-weight: 600;
+        }
+        .modal-actions {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .modal-btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            width: 100%;
+            padding: 10px 14px;
+            border: none;
+            border-radius: 9px;
+            color: #ffffff;
+            font-weight: 600;
+            font-size: 13.5px;
+            cursor: pointer;
+            font-family: inherit;
+            transition: background 0.15s;
+        }
+        .btn-download { background: var(--success); }
+        .btn-download:hover { background: var(--success-hover); }
+        .btn-csv { background: var(--accent); }
+        .btn-csv:hover { background: var(--accent-hover); }
+        .btn-delete { background: var(--danger); }
+        .btn-delete:hover { background: var(--danger-hover); }
+        .btn-cancel { background: #64748b; }
+        .btn-cancel:hover { background: #475569; }
+
+        .confirm-delete-box {
+            display: none;
+            margin-top: 8px;
+            padding: 10px;
+            background: #fef2f2;
+            border: 1px solid #fecaca;
+            border-radius: 9px;
+            text-align: center;
+        }
+        .confirm-delete-box p {
+            margin: 0 0 8px;
+            font-size: 12.5px;
+            color: #991b1b;
+            font-weight: 600;
+        }
+        .confirm-delete-row {
+            display: flex;
+            gap: 8px;
+        }
+
+        /* Responsive adjustments */
+        @media (max-width: 720px) {
+            #panel { width: calc(100vw - 24px); max-width: 330px; }
+            body.panel-open #togglePanelBtn { left: calc(min(100vw - 24px, 330px) + 18px); }
+            body.panel-open .leaflet-top.leaflet-left { left: 12px; }
+            #basemapSwitcher { top: auto; bottom: 52px; right: 10px; }
+            .basemap-btn { padding: 6px 8px; font-size: 11px; }
+        }
     </style>
 </head>
-<body>
+<body class="panel-open">
 
-    <div id="panel">
-        <strong>1. Subir archivo Excel (.xlsx)</strong><br>
-        <input type="file" id="uploadExcel" accept=".xlsx, .xls"><br>
-        <div class="leyenda" id="leyenda-container">
-            <strong style="display:block; margin-bottom: 8px;">Filtros de visualización:</strong>
+    <!-- Drag & Drop Overlay -->
+    <div id="dropOverlay">
+        <div class="drop-card">
+            <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                <polyline points="17 8 12 3 7 8"/>
+                <line x1="12" y1="3" x2="12" y2="15"/>
+            </svg>
+            <h2>Suelta tu archivo aquí</h2>
+            <p>Compatible con Excel (.xlsx, .xls) y CSV (.csv)</p>
         </div>
     </div>
 
-    <div id="map"></div>
-    <div id="toast">Coordenadas copiadas al portapapeles</div>
+    <!-- Toggle Sidebar Button -->
+    <button id="togglePanelBtn" title="Mostrar / Ocultar panel lateral (P)">
+        <svg id="toggleIcon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="15 18 9 12 15 6"></polyline>
+        </svg>
+    </button>
 
-    <!-- Modal de Acción (Descargar/Eliminar) -->
-    <div id="modalOverlay"></div>
-    <div id="actionModal">
-        <h3>Área Seleccionada</h3>
-        <p id="modalCount">Puntos detectados: 0</p>
-        <button class="modal-btn btn-download" id="btnDownload">Descargar a Excel</button>
-        <button class="modal-btn btn-delete" id="btnDelete">Eliminar del Mapa</button>
-        <button class="modal-btn btn-cancel" id="btnCancel">Cancelar</button>
+    <!-- Main Control Sidebar -->
+    <aside id="panel">
+        <div class="panel-header">
+            <div class="panel-title">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+                    <circle cx="12" cy="10" r="3"></circle>
+                </svg>
+                <span>Visor Geográfico</span>
+            </div>
+            <span class="badge-total" id="badgeTotal">0 puntos</span>
+        </div>
+
+        <div class="panel-body">
+            <!-- 1. File Upload -->
+            <div class="section-card">
+                <div class="section-title">
+                    <span>1. Cargar Datos</span>
+                </div>
+                <label class="upload-zone" id="uploadZone">
+                    <input type="file" id="uploadExcel" accept=".xlsx, .xls, .csv, .ods">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                        <polyline points="14 2 14 8 20 8"></polyline>
+                        <line x1="12" y1="18" x2="12" y2="12"></line>
+                        <line x1="9" y1="15" x2="15" y2="15"></line>
+                    </svg>
+                    <div class="upload-zone-title">Subir Excel o CSV</div>
+                    <div class="upload-zone-sub">Haz clic o arrastra un archivo aquí</div>
+                </label>
+
+                <div class="upload-options">
+                    <label title="Agregar nuevos puntos sin borrar los actuales">
+                        <input type="checkbox" id="chkAppendMode"> Combinar con actuales
+                    </label>
+                </div>
+
+                <div id="sheetSelectorWrap">
+                    <label for="sheetSelector">Hoja del libro:</label>
+                    <select id="sheetSelector"></select>
+                </div>
+
+                <div id="fileMeta"></div>
+            </div>
+
+            <!-- 2. Search -->
+            <div class="section-card">
+                <div class="section-title">
+                    <span>2. Buscar Punto o Coordenada</span>
+                </div>
+                <div class="search-wrap">
+                    <svg class="search-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                        <circle cx="11" cy="11" r="8"></circle>
+                        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                    </svg>
+                    <input type="text" id="searchInput" class="search-input" placeholder="Nombre, ID, tipo o lat, lng...">
+                    <button id="searchClear" class="search-clear" title="Limpiar búsqueda">&times;</button>
+                </div>
+                <div id="searchResults" class="search-results"></div>
+            </div>
+
+            <!-- 3. Category Filters -->
+            <div class="section-card">
+                <div class="section-title">
+                    <span>3. Filtros por Categoría</span>
+                    <div class="legend-actions">
+                        <button class="mini-link" id="btnSelectAll">Todos</button>
+                        <span style="color:#cbd5e1">|</span>
+                        <button class="mini-link" id="btnSelectNone">Ninguno</button>
+                    </div>
+                </div>
+                <div class="leyenda-list" id="leyenda-container"></div>
+            </div>
+
+            <!-- 4. Visual Settings & Actions -->
+            <div class="section-card">
+                <div class="section-title">
+                    <span>4. Visualización y Acciones</span>
+                </div>
+                <div class="slider-row" style="margin-bottom: 12px;">
+                    <span>Tamaño</span>
+                    <input type="range" id="radiusSlider" min="3" max="11" step="0.5" value="5">
+                    <span class="slider-val" id="radiusVal">5px</span>
+                </div>
+                <div class="btn-grid">
+                    <button class="btn" id="btnFitBounds" disabled title="Ajustar el mapa a los puntos visibles">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+                        Centrar
+                    </button>
+                    <button class="btn" id="btnLocate" title="Ir a mi ubicación actual">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></svg>
+                        Ubicación
+                    </button>
+                    <button class="btn btn-success btn-full" id="btnExportVisible" disabled title="Exportar todos los puntos visibles en el mapa">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                        Exportar Visibles (.xlsx)
+                    </button>
+                    <button class="btn" id="btnUndo" disabled title="Deshacer última eliminación">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 14 4 9 9 4"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg>
+                        Deshacer
+                    </button>
+                    <button class="btn btn-danger-outline" id="btnClearAll" disabled title="Eliminar todos los puntos cargados">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
+                        Limpiar
+                    </button>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Basemap Switcher (Top-Right) -->
+    <div id="basemapSwitcher" role="group" aria-label="Selector de mapa base">
+        <button class="basemap-btn" data-basemap="calles" title="Mapa de calles (Esri)">Calles</button>
+        <button class="basemap-btn active" data-basemap="hibrido" title="Vista satélite con calles y etiquetas (Atajo: S)">Satélite + Calles</button>
+        <button class="basemap-btn" data-basemap="satelite" title="Vista satelital pura">Satélite</button>
+        <button class="basemap-btn" data-basemap="osm" title="OpenStreetMap">OSM</button>
+        <button class="basemap-btn" data-basemap="oscuro" title="Mapa oscuro de alto contraste">Oscuro</button>
     </div>
 
-    <!-- Librerías -->
+    <!-- Map Canvas -->
+    <div id="map"></div>
+
+    <!-- Bottom-Right Coordinates & Zoom Indicator -->
+    <div id="statusBar">
+        <div class="coord-pill" id="coordPill" title="Clic para copiar última coordenada del cursor">
+            <span id="cursorCoords">10.16200, -67.99220</span>
+            <span class="zoom-tag" id="zoomLevel">Z10</span>
+        </div>
+    </div>
+
+    <!-- Progress Loading Overlay -->
+    <div id="loadingOverlay">
+        <div class="loading-box">
+            <div class="loading-title" id="loadingTitle">Procesando archivo...</div>
+            <div class="loading-sub" id="loadingSub">Analizando registros</div>
+            <div class="progress-track">
+                <div class="progress-fill" id="progressFill"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast">
+        <span id="toastText">Notificación</span>
+        <button id="toastAction" class="toast-action" style="display:none;"></button>
+    </div>
+
+    <!-- Selection Action Modal -->
+    <div id="modalOverlay"></div>
+    <div id="actionModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+        <h3 id="modalTitle">Área Seleccionada</h3>
+        <p id="modalCount">Puntos detectados: 0</p>
+        <div id="modalBreakdown" class="modal-breakdown"></div>
+        <div class="modal-actions">
+            <button class="modal-btn btn-download" id="btnDownload">Descargar a Excel (.xlsx)</button>
+            <button class="modal-btn btn-csv" id="btnDownloadCsv">Descargar a CSV (.csv)</button>
+            <button class="modal-btn btn-delete" id="btnDelete">Eliminar del Mapa</button>
+            <div class="confirm-delete-box" id="confirmDeleteBox">
+                <p id="confirmDeleteText">¿Confirmar eliminación?</p>
+                <div class="confirm-delete-row">
+                    <button class="modal-btn btn-delete" id="btnConfirmDelete" style="padding:8px;">Sí, eliminar</button>
+                    <button class="modal-btn btn-cancel" id="btnAbortDelete" style="padding:8px;">No</button>
+                </div>
+            </div>
+            <button class="modal-btn btn-cancel" id="btnCancel">Cancelar</button>
+        </div>
+    </div>
+
+    <!-- Libraries -->
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.draw/1.0.4/leaflet.draw.js"></script>
     <script src="https://cdn.sheetjs.com/xlsx-latest/package/dist/xlsx.full.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@turf/turf@6/turf.min.js"></script>
 
     <script>
-        // Variables globales para la selección temporal
-        let currentSelectedPoints = [];
-        let currentPolygonLayer = null;
+        (() => {
+            'use strict';
 
-        function mostrarNotificacion(mensaje) {
-            const toast = document.getElementById("toast");
-            toast.textContent = mensaje;
-            toast.className = "show";
-            setTimeout(function() { toast.className = toast.className.replace("show", ""); }, 3000);
-        }
+            // =========================================================================
+            // 1. CONFIGURACIÓN DE CATEGORÍAS Y UTILIDADES
+            // =========================================================================
+            const configuracionColores = {
+                'poste con transformador': '#ef4444',
+                'ente publico': '#a855f7',
+                'edificio': '#3b82f6',
+                'poste': '#334155',
+                'local': '#facc15',
+                'casa': '#22c55e'
+            };
+            const colorGenerico = '#94a3b8';
+            const clavesOrdenadas = Object.keys(configuracionColores).sort((a, b) => b.length - a.length);
+            const todasLasCategorias = [...clavesOrdenadas, 'generico'];
 
-        const configuracionColores = {
-            'poste con transformador': '#e74c3c',
-            'ente publico': '#9b59b6',
-            'edificio': '#3498db',
-            'poste': '#34495e',
-            'local': '#f1c40f',
-            'casa': '#2ecc71'
-        };
-        const colorGenerico = '#bdc3c7';
-        const clavesOrdenadas = Object.keys(configuracionColores).sort((a, b) => b.length - a.length);
+            function etiquetaCategoria(tipo) {
+                if (tipo === 'generico') return 'Otro (Genérico)';
+                return tipo.charAt(0).toUpperCase() + tipo.slice(1);
+            }
 
-        const map = L.map('map', { preferCanvas: true }).setView([10.1620, -67.9922], 10);
-        
-        L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
-            maxZoom: 19,
-            attribution: 'Tiles &copy; Esri'
-        }).addTo(map);
+            function colorCategoria(tipo) {
+                return configuracionColores[tipo] || colorGenerico;
+            }
 
-        const layersPorTipo = {};
-        clavesOrdenadas.forEach(tipo => { layersPorTipo[tipo] = L.featureGroup().addTo(map); });
-        layersPorTipo['generico'] = L.featureGroup().addTo(map);
+            function normalizarTexto(texto) {
+                if (texto === null || texto === undefined) return '';
+                return String(texto).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+            }
 
-        const drawnItems = L.featureGroup().addTo(map);
-        let globalData = []; 
+            function escapeHtml(val) {
+                if (val === null || val === undefined) return '';
+                return String(val)
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;')
+                    .replace(/'/g, '&#39;');
+            }
 
-        const drawControl = new L.Control.Draw({
-            edit: { featureGroup: drawnItems },
-            draw: { polygon: true, rectangle: true, polyline: false, circle: false, circlemarker: false, marker: false }
-        });
-        map.addControl(drawControl);
+            function parseCoord(val) {
+                if (typeof val === 'number') return Number.isFinite(val) ? val : NaN;
+                if (val === null || val === undefined) return NaN;
+                const cleaned = String(val).trim().replace(',', '.');
+                if (!cleaned) return NaN;
+                const num = Number(cleaned);
+                return Number.isFinite(num) ? num : NaN;
+            }
 
-        const leyendaContainer = document.getElementById('leyenda-container');
-        clavesOrdenadas.forEach(tipo => {
-            leyendaContainer.innerHTML += `
-                <label class="leyenda-item">
-                    <input type="checkbox" class="filtro-tipo" data-tipo="${tipo}" checked>
-                    <div class="color-box" style="background-color: ${configuracionColores[tipo]}"></div>
-                    <span>${tipo.charAt(0).toUpperCase() + tipo.slice(1)}</span>
-                </label>`;
-        });
-        leyendaContainer.innerHTML += `
-            <label class="leyenda-item">
-                <input type="checkbox" class="filtro-tipo" data-tipo="generico" checked>
-                <div class="color-box" style="background-color: ${colorGenerico}"></div>
-                <span>Otro (Genérico)</span>
-            </label>`;
+            function copyToClipboard(text, message) {
+                const onSuccess = () => mostrarNotificacion(message || `Copiado: ${text}`, 'success');
+                if (navigator.clipboard && window.isSecureContext) {
+                    navigator.clipboard.writeText(text).then(onSuccess).catch(() => fallbackCopy(text, onSuccess));
+                } else {
+                    fallbackCopy(text, onSuccess);
+                }
+            }
 
-        leyendaContainer.addEventListener('change', function(e) {
-            if(e.target.classList.contains('filtro-tipo')) {
+            function fallbackCopy(text, callback) {
+                const ta = document.createElement('textarea');
+                ta.value = text;
+                ta.style.position = 'fixed';
+                ta.style.opacity = '0';
+                document.body.appendChild(ta);
+                ta.select();
+                try {
+                    document.execCommand('copy');
+                    if (callback) callback();
+                } catch (_) {}
+                document.body.removeChild(ta);
+            }
+
+            // =========================================================================
+            // 2. NOTIFICACIONES Y PROGRESO
+            // =========================================================================
+            let toastTimer = null;
+            const toastEl = document.getElementById('toast');
+            const toastTextEl = document.getElementById('toastText');
+            const toastActionEl = document.getElementById('toastAction');
+
+            function mostrarNotificacion(mensaje, tipo = 'info', actionLabel = null, onAction = null) {
+                clearTimeout(toastTimer);
+                toastTextEl.textContent = mensaje;
+                toastEl.className = `show toast-${tipo}`;
+
+                if (actionLabel && typeof onAction === 'function') {
+                    toastActionEl.textContent = actionLabel;
+                    toastActionEl.style.display = 'inline-block';
+                    toastActionEl.onclick = () => {
+                        onAction();
+                        toastEl.classList.remove('show');
+                    };
+                } else {
+                    toastActionEl.style.display = 'none';
+                    toastActionEl.onclick = null;
+                }
+
+                toastTimer = setTimeout(() => {
+                    toastEl.classList.remove('show');
+                }, actionLabel ? 5500 : 3200);
+            }
+
+            const loadingOverlay = document.getElementById('loadingOverlay');
+            const loadingTitle = document.getElementById('loadingTitle');
+            const loadingSub = document.getElementById('loadingSub');
+            const progressFill = document.getElementById('progressFill');
+
+            function setLoading(visible, title = '', sub = '', percent = 0) {
+                if (visible) {
+                    loadingTitle.textContent = title;
+                    loadingSub.textContent = sub;
+                    progressFill.style.width = `${Math.max(0, Math.min(100, percent))}%`;
+                    loadingOverlay.classList.add('show');
+                } else {
+                    loadingOverlay.classList.remove('show');
+                }
+            }
+
+            // =========================================================================
+            // 3. INICIALIZACIÓN DEL MAPA Y CAPAS BASE (INCLUYENDO SATÉLITE E HÍBRIDO)
+            // =========================================================================
+            const map = L.map('map', {
+                preferCanvas: true,
+                zoomControl: true,
+                maxZoom: 21
+            }).setView([10.1620, -67.9922], 10);
+
+            // Renderer Canvas compartido de alto rendimiento
+            const sharedCanvasRenderer = L.canvas({ padding: 0.5, tolerance: 5 });
+
+            // Definición de Mapas Base
+            const tileOptsCommon = { maxNativeZoom: 19, maxZoom: 21 };
+
+            const esriStreets = L.tileLayer(
+                'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
+                { ...tileOptsCommon, attribution: 'Tiles &copy; Esri' }
+            );
+
+            const esriImageryOnly = L.tileLayer(
+                'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+                { ...tileOptsCommon, attribution: 'Imagery &copy; Esri, Maxar, Earthstar Geographics' }
+            );
+
+            const esriHybridGroup = L.layerGroup([
+                L.tileLayer(
+                    'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+                    { ...tileOptsCommon, zIndex: 1, attribution: 'Imagery &copy; Esri' }
+                ),
+                L.tileLayer(
+                    'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}',
+                    { ...tileOptsCommon, zIndex: 2, opacity: 0.85 }
+                ),
+                L.tileLayer(
+                    'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',
+                    { ...tileOptsCommon, zIndex: 3, opacity: 0.95 }
+                )
+            ]);
+
+            const osmLayer = L.tileLayer(
+                'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+                { maxNativeZoom: 19, maxZoom: 21, attribution: '&copy; OpenStreetMap contributors' }
+            );
+
+            const cartoDark = L.tileLayer(
+                'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
+                { maxNativeZoom: 19, maxZoom: 21, subdomains: 'abcd', attribution: '&copy; OpenStreetMap &copy; CARTO' }
+            );
+
+            const basemaps = {
+                calles: { layer: esriStreets, dark: false },
+                hibrido: { layer: esriHybridGroup, dark: true },
+                satelite: { layer: esriImageryOnly, dark: true },
+                osm: { layer: osmLayer, dark: false },
+                oscuro: { layer: cartoDark, dark: true }
+            };
+
+            let activeBasemapKey = localStorage.getItem('visor_basemap') || 'hibrido';
+            if (!basemaps[activeBasemapKey]) activeBasemapKey = 'hibrido';
+            basemaps[activeBasemapKey].layer.addTo(map);
+
+            let currentRadius = 5;
+            let currentStrokeColor = basemaps[activeBasemapKey].dark ? '#ffffff' : '#0f172a';
+
+            function updateBasemapUI() {
+                document.querySelectorAll('.basemap-btn').forEach(btn => {
+                    btn.classList.toggle('active', btn.dataset.basemap === activeBasemapKey);
+                });
+            }
+            updateBasemapUI();
+
+            function switchBasemap(key) {
+                if (!basemaps[key] || key === activeBasemapKey) return;
+                map.removeLayer(basemaps[activeBasemapKey].layer);
+                basemaps[key].layer.addTo(map);
+                activeBasemapKey = key;
+                localStorage.setItem('visor_basemap', key);
+                updateBasemapUI();
+
+                // Adaptar borde de los puntos para máximo contraste en satélite/oscuro
+                const newStroke = basemaps[key].dark ? '#ffffff' : '#0f172a';
+                if (newStroke !== currentStrokeColor) {
+                    currentStrokeColor = newStroke;
+                    for (let i = 0; i < globalData.length; i++) {
+                        globalData[i].marker.setStyle({ color: currentStrokeColor });
+                    }
+                }
+            }
+
+            document.getElementById('basemapSwitcher').addEventListener('click', (e) => {
+                const btn = e.target.closest('.basemap-btn');
+                if (btn) switchBasemap(btn.dataset.basemap);
+            });
+
+            // =========================================================================
+            // 4. ESTADO GLOBAL, CAPAS Y TOOLTIP/POPUP LAZY (CERO SOBRECARGA DE RAM)
+            // =========================================================================
+            let globalData = [];
+            let currentWorkbook = null;
+            let currentFileName = '';
+            let currentSelectedPoints = [];
+            let currentSelectionLayer = null;
+            let currentSelectionType = null;
+            let undoStack = [];
+            let tempSearchPin = null;
+            let isDrawing = false;
+
+            map.on(L.Draw.Event.DRAWSTART, () => {
+                isDrawing = true;
+                map.removeLayer(sharedTooltip);
+                map.closePopup();
+            });
+            map.on(L.Draw.Event.DRAWSTOP, () => {
+                isDrawing = false;
+            });
+
+            // Un solo tooltip y popup compartidos para toda la aplicación (O(1) memoria)
+            const sharedTooltip = L.tooltip({
+                direction: 'top',
+                className: 'custom-tooltip',
+                offset: [0, -7],
+                opacity: 1
+            });
+
+            const sharedPopup = L.popup({
+                maxWidth: 320,
+                minWidth: 230,
+                autoPanPadding: [40, 40]
+            });
+
+            function buildTooltipHtml(pt) {
+                const row = pt.data;
+                const s = pt.schema;
+                let html = '<div style="text-align:left;max-width:240px;">';
+                if (s.nombreKey && row[s.nombreKey] !== '' && row[s.nombreKey] !== undefined) {
+                    html += `<div style="font-weight:700;font-size:12.5px;margin-bottom:2px;color:#fff;">${escapeHtml(row[s.nombreKey])}</div>`;
+                }
+                if (s.tipoKey && row[s.tipoKey] !== '' && row[s.tipoKey] !== undefined) {
+                    html += `<div><span style="color:#94a3b8;">Tipo:</span> ${escapeHtml(row[s.tipoKey])}</div>`;
+                } else {
+                    html += `<div><span style="color:#94a3b8;">Categoría:</span> ${escapeHtml(etiquetaCategoria(pt.tipo))}</div>`;
+                }
+                let shown = 0;
+                for (let i = 0; i < s.extraKeys.length && shown < 2; i++) {
+                    const k = s.extraKeys[i];
+                    const v = row[k];
+                    if (v !== '' && v !== null && v !== undefined) {
+                        html += `<div><span style="color:#94a3b8;">${escapeHtml(k)}:</span> ${escapeHtml(v)}</div>`;
+                        shown++;
+                    }
+                }
+                html += `<div style="margin-top:3px;font-size:10.5px;color:#38bdf8;">${pt.lat.toFixed(6)}, ${pt.lng.toFixed(6)}</div>`;
+                html += '</div>';
+                return html;
+            }
+
+            function buildPopupHtml(pt) {
+                const row = pt.data;
+                const keys = pt.schema.allKeys;
+                const title = (pt.schema.nombreKey && row[pt.schema.nombreKey])
+                    ? escapeHtml(row[pt.schema.nombreKey])
+                    : escapeHtml(etiquetaCategoria(pt.tipo));
+                const coordStr = `${pt.lat}, ${pt.lng}`;
+                const gmapsUrl = `https://www.google.com/maps?q=${encodeURIComponent(pt.lat + ',' + pt.lng)}`;
+
+                let rowsHtml = '';
+                for (let i = 0; i < keys.length; i++) {
+                    const k = keys[i];
+                    const v = row[k];
+                    if (v === '' || v === null || v === undefined) continue;
+                    rowsHtml += `<div class="popup-row"><span class="popup-key">${escapeHtml(k)}</span><span class="popup-val">${escapeHtml(v)}</span></div>`;
+                }
+
+                return `
+                    <div>
+                        <div class="popup-header">
+                            <span class="popup-dot" style="background:${colorCategoria(pt.tipo)};"></span>
+                            <span class="popup-title">${title}</span>
+                        </div>
+                        <div class="popup-table">${rowsHtml}</div>
+                        <div class="popup-actions">
+                            <button type="button" class="popup-action-btn" data-copy-coord="${escapeHtml(coordStr)}">Copiar coords</button>
+                            <a class="popup-action-btn" href="${gmapsUrl}" target="_blank" rel="noopener noreferrer">Google Maps ↗</a>
+                        </div>
+                    </div>
+                `;
+            }
+
+            // Delegación de eventos en el documento para el botón "Copiar coords" dentro del popup
+            document.addEventListener('click', (e) => {
+                const btn = e.target.closest('[data-copy-coord]');
+                if (btn) {
+                    const coord = btn.getAttribute('data-copy-coord');
+                    copyToClipboard(coord, `Coordenadas copiadas: ${coord}`);
+                }
+            });
+
+            // Crear FeatureGroups por categoría con eventos delegados (en vez de N listeners por marcador)
+            const layersPorTipo = {};
+            const visiblePorTipo = {};
+
+            todasLasCategorias.forEach(tipo => {
+                const group = L.featureGroup().addTo(map);
+                visiblePorTipo[tipo] = true;
+
+                group.on('mouseover', (e) => {
+                    if (isDrawing) return;
+                    const pt = e.layer && e.layer._pointRef;
+                    if (!pt) return;
+                    sharedTooltip
+                        .setLatLng(e.layer.getLatLng())
+                        .setContent(buildTooltipHtml(pt))
+                        .addTo(map);
+                });
+
+                group.on('mouseout', () => {
+                    map.removeLayer(sharedTooltip);
+                });
+
+                group.on('click', (e) => {
+                    if (isDrawing) return;
+                    const pt = e.layer && e.layer._pointRef;
+                    if (!pt) return;
+                    const coordStr = `${pt.lat}, ${pt.lng}`;
+                    copyToClipboard(coordStr, `Coordenadas copiadas: ${coordStr}`);
+                    sharedPopup
+                        .setLatLng(e.layer.getLatLng())
+                        .setContent(buildPopupHtml(pt))
+                        .openOn(map);
+                });
+
+                layersPorTipo[tipo] = group;
+            });
+
+            const drawnItems = L.featureGroup().addTo(map);
+
+            // =========================================================================
+            // 5. LOCALIZACIÓN AL ESPAÑOL DE LEAFLET.DRAW Y CONTROL DE DIBUJO
+            // =========================================================================
+            L.drawLocal.draw.toolbar.actions.title = 'Cancelar dibujo';
+            L.drawLocal.draw.toolbar.actions.text = 'Cancelar';
+            L.drawLocal.draw.toolbar.finish.title = 'Finalizar dibujo';
+            L.drawLocal.draw.toolbar.finish.text = 'Finalizar';
+            L.drawLocal.draw.toolbar.undo.title = 'Eliminar último punto';
+            L.drawLocal.draw.toolbar.undo.text = 'Deshacer punto';
+            L.drawLocal.draw.toolbar.buttons.polygon = 'Seleccionar con polígono';
+            L.drawLocal.draw.toolbar.buttons.rectangle = 'Seleccionar con rectángulo';
+            L.drawLocal.draw.toolbar.buttons.circle = 'Seleccionar con círculo';
+            L.drawLocal.draw.handlers.polygon.tooltip.start = 'Haz clic para iniciar el polígono.';
+            L.drawLocal.draw.handlers.polygon.tooltip.cont = 'Haz clic para continuar dibujando.';
+            L.drawLocal.draw.handlers.polygon.tooltip.end = 'Haz clic en el primer punto para cerrar.';
+            L.drawLocal.draw.handlers.rectangle.tooltip.start = 'Haz clic y arrastra para dibujar un rectángulo.';
+            L.drawLocal.draw.handlers.circle.tooltip.start = 'Haz clic y arrastra para dibujar un círculo.';
+            L.drawLocal.draw.handlers.circle.radius = 'Radio';
+            L.drawLocal.edit.toolbar.actions.save.text = 'Guardar';
+            L.drawLocal.edit.toolbar.actions.cancel.text = 'Cancelar';
+            L.drawLocal.edit.toolbar.actions.clearAll.text = 'Limpiar todo';
+            L.drawLocal.edit.toolbar.buttons.edit = 'Editar selección';
+            L.drawLocal.edit.toolbar.buttons.remove = 'Eliminar selección';
+
+            const drawControl = new L.Control.Draw({
+                edit: { featureGroup: drawnItems, edit: false },
+                draw: {
+                    polygon: {
+                        allowIntersection: false,
+                        shapeOptions: { color: '#2563eb', weight: 2.5, fillOpacity: 0.16 }
+                    },
+                    rectangle: {
+                        shapeOptions: { color: '#2563eb', weight: 2.5, fillOpacity: 0.16 }
+                    },
+                    circle: {
+                        shapeOptions: { color: '#2563eb', weight: 2.5, fillOpacity: 0.16 }
+                    },
+                    polyline: false,
+                    circlemarker: false,
+                    marker: false
+                }
+            });
+            map.addControl(drawControl);
+
+            // =========================================================================
+            // 6. LEYENDA Y CONTADORES EN VIVO
+            // =========================================================================
+            const leyendaContainer = document.getElementById('leyenda-container');
+            const badgeTotalEl = document.getElementById('badgeTotal');
+
+            function renderLegend() {
+                let html = '';
+                todasLasCategorias.forEach(tipo => {
+                    html += `
+                        <label class="leyenda-item">
+                            <input type="checkbox" class="filtro-tipo" data-tipo="${tipo}" checked>
+                            <span class="color-box" style="background-color:${colorCategoria(tipo)}"></span>
+                            <span class="leyenda-label">${escapeHtml(etiquetaCategoria(tipo))}</span>
+                            <span class="leyenda-count" id="count-${tipo}">0</span>
+                        </label>`;
+                });
+                leyendaContainer.innerHTML = html;
+            }
+            renderLegend();
+
+            function updateStatsUI() {
+                const counts = {};
+                todasLasCategorias.forEach(t => counts[t] = 0);
+                let visibleCount = 0;
+
+                for (let i = 0; i < globalData.length; i++) {
+                    const t = globalData[i].tipo;
+                    counts[t] = (counts[t] || 0) + 1;
+                    if (visiblePorTipo[t]) visibleCount++;
+                }
+
+                todasLasCategorias.forEach(t => {
+                    const el = document.getElementById(`count-${t}`);
+                    if (el) el.textContent = counts[t].toLocaleString('es-ES');
+                });
+
+                const total = globalData.length;
+                badgeTotalEl.textContent = total === visibleCount
+                    ? `${total.toLocaleString('es-ES')} puntos`
+                    : `${visibleCount.toLocaleString('es-ES')} / ${total.toLocaleString('es-ES')}`;
+
+                const hasData = total > 0;
+                document.getElementById('btnFitBounds').disabled = visibleCount === 0;
+                document.getElementById('btnExportVisible').disabled = visibleCount === 0;
+                document.getElementById('btnClearAll').disabled = !hasData;
+                document.getElementById('btnUndo').disabled = undoStack.length === 0;
+            }
+
+            leyendaContainer.addEventListener('change', (e) => {
+                if (!e.target.classList.contains('filtro-tipo')) return;
                 const tipo = e.target.getAttribute('data-tipo');
-                if(e.target.checked) {
+                visiblePorTipo[tipo] = e.target.checked;
+                if (e.target.checked) {
                     map.addLayer(layersPorTipo[tipo]);
                 } else {
                     map.removeLayer(layersPorTipo[tipo]);
                 }
+                updateStatsUI();
+            });
+
+            function setAllCategories(checked) {
+                document.querySelectorAll('.filtro-tipo').forEach(cb => {
+                    cb.checked = checked;
+                    const tipo = cb.getAttribute('data-tipo');
+                    visiblePorTipo[tipo] = checked;
+                    if (checked) {
+                        if (!map.hasLayer(layersPorTipo[tipo])) map.addLayer(layersPorTipo[tipo]);
+                    } else {
+                        if (map.hasLayer(layersPorTipo[tipo])) map.removeLayer(layersPorTipo[tipo]);
+                    }
+                });
+                updateStatsUI();
             }
-        });
 
-        function normalizarTexto(texto) {
-            if (!texto) return '';
-            return String(texto).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
-        }
+            document.getElementById('btnSelectAll').addEventListener('click', () => setAllCategories(true));
+            document.getElementById('btnSelectNone').addEventListener('click', () => setAllCategories(false));
 
-        document.getElementById('uploadExcel').addEventListener('change', function(e) {
-            const file = e.target.files[0];
-            if (!file) return;
+            // =========================================================================
+            // 7. MOTOR DE CARGA DE EXCEL / CSV OPTIMIZADO (POR LOTES ASÍNCRONOS)
+            // =========================================================================
+            function detectSheetSchema(rows) {
+                if (!rows || rows.length === 0) return null;
 
-            const reader = new FileReader();
-            reader.onload = function(event) {
-                const data = new Uint8Array(event.target.result);
-                const workbook = XLSX.read(data, { type: 'array' });
-                const worksheet = workbook.Sheets[workbook.SheetNames[0]];
-                const jsonData = XLSX.utils.sheet_to_json(worksheet);
-                
-                globalData = [];
-                Object.values(layersPorTipo).forEach(layerGroup => layerGroup.clearLayers());
-                drawnItems.clearLayers();
+                // Recopilar claves de las primeras filas por si la fila 0 omite columnas vacías
+                const keySet = new Set();
+                const sampleLimit = Math.min(rows.length, 40);
+                for (let i = 0; i < sampleLimit; i++) {
+                    const ks = Object.keys(rows[i]);
+                    for (let j = 0; j < ks.length; j++) keySet.add(ks[j]);
+                }
+                const allKeys = Array.from(keySet);
+                const normMap = new Map(allKeys.map(k => [k, normalizarTexto(k)]));
 
-                jsonData.forEach(row => {
-                    const keys = Object.keys(row);
-                    const latKey = keys.find(k => k.toLowerCase().includes('lat'));
-                    const lonKey = keys.find(k => k.toLowerCase().includes('lon') || k.toLowerCase().includes('lng'));
-                    const nombreKey = keys.find(k => k.toLowerCase().includes('nombre') || k.toLowerCase().includes('etiqueta') || k.toLowerCase() === 'id');
+                const latKey = allKeys.find(k => {
+                    const n = normMap.get(k);
+                    return n === 'lat' || n === 'latitud' || n === 'latitude' || n.includes('lat');
+                });
+                const lonKey = allKeys.find(k => {
+                    const n = normMap.get(k);
+                    return n === 'lon' || n === 'lng' || n === 'longitud' || n === 'longitude' || n.includes('lon') || n.includes('lng');
+                });
 
-                    let tipoKey = keys.find(k => {
-                        let header = normalizarTexto(k);
-                        return header.includes('tipo') || header.includes('categoria') || header.includes('elemento') || header.includes('estructura') || header.includes('clase');
-                    });
+                if (!latKey || !lonKey) return null;
 
-                    if (!tipoKey) {
-                        tipoKey = keys.find(k => {
-                            let valor = normalizarTexto(row[k]);
-                            return clavesOrdenadas.some(clave => valor === clave || valor.includes(clave));
-                        });
+                const nombreKey = allKeys.find(k => {
+                    const n = normMap.get(k);
+                    return n.includes('nombre') || n.includes('etiqueta') || n === 'id' || n.includes('codigo') || n.includes('cod');
+                });
+
+                let tipoKey = allKeys.find(k => {
+                    const n = normMap.get(k);
+                    return n.includes('tipo') || n.includes('categoria') || n.includes('elemento') || n.includes('estructura') || n.includes('clase');
+                });
+
+                // Si no se detectó por nombre de columna, inferir inspeccionando muestra de valores
+                if (!tipoKey) {
+                    for (const k of allKeys) {
+                        if (k === latKey || k === lonKey) continue;
+                        let hits = 0;
+                        for (let i = 0; i < sampleLimit; i++) {
+                            const val = normalizarTexto(rows[i][k]);
+                            if (val && clavesOrdenadas.some(c => val === c || val.includes(c))) {
+                                hits++;
+                                if (hits >= 1) break;
+                            }
+                        }
+                        if (hits > 0) {
+                            tipoKey = k;
+                            break;
+                        }
+                    }
+                }
+
+                const extraKeys = allKeys.filter(k => k !== nombreKey && k !== tipoKey && k !== latKey && k !== lonKey);
+                return { allKeys, latKey, lonKey, nombreKey, tipoKey, extraKeys };
+            }
+
+            function clasificarValor(valorNormalizado) {
+                if (!valorNormalizado) return 'generico';
+                for (let i = 0; i < clavesOrdenadas.length; i++) {
+                    const clave = clavesOrdenadas[i];
+                    if (valorNormalizado === clave || valorNormalizado.includes(clave)) {
+                        return clave;
+                    }
+                }
+                return 'generico';
+            }
+
+            function processWorksheet(sheetName, appendMode = false) {
+                if (!currentWorkbook) return;
+                const worksheet = currentWorkbook.Sheets[sheetName];
+                if (!worksheet) return;
+
+                setLoading(true, 'Leyendo hoja de cálculo...', `Analizando "${sheetName}"`, 10);
+
+                setTimeout(() => {
+                    const jsonData = XLSX.utils.sheet_to_json(worksheet, { defval: '' });
+                    const schema = detectSheetSchema(jsonData);
+
+                    if (!schema) {
+                        setLoading(false);
+                        mostrarNotificacion('No se encontraron columnas de Latitud y Longitud en esta hoja.', 'error');
+                        return;
                     }
 
-                    if (latKey && lonKey && row[latKey] && row[lonKey]) {
-                        const lat = parseFloat(row[latKey]);
-                        const lng = parseFloat(row[lonKey]);
+                    if (!appendMode) {
+                        clearAllData(true);
+                    }
 
-                        if (!isNaN(lat) && !isNaN(lng)) {
-                            let fillColor = colorGenerico;
+                    const totalRows = jsonData.length;
+                    const chunkSize = 2500;
+                    let index = 0;
+                    let addedCount = 0;
+                    let skippedCount = 0;
+
+                    let minLat = Infinity, maxLat = -Infinity, minLng = Infinity, maxLng = -Infinity;
+                    const batchMarkersPorTipo = {};
+                    todasLasCategorias.forEach(t => batchMarkersPorTipo[t] = []);
+
+                    // Cache para clasificación rápida de strings repetidos (muy común en miles de filas)
+                    const tipoCache = new Map();
+
+                    function processChunk() {
+                        const end = Math.min(index + chunkSize, totalRows);
+
+                        for (; index < end; index++) {
+                            const row = jsonData[index];
+                            const lat = parseCoord(row[schema.latKey]);
+                            const lng = parseCoord(row[schema.lonKey]);
+
+                            if (Number.isNaN(lat) || Number.isNaN(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) {
+                                skippedCount++;
+                                continue;
+                            }
+
                             let tipoAsignado = 'generico';
-                            
-                            if (tipoKey && row[tipoKey]) {
-                                const valorCelda = normalizarTexto(row[tipoKey]);
-                                for (const clave of clavesOrdenadas) {
-                                    if (valorCelda === clave || valorCelda.includes(clave)) {
-                                        fillColor = configuracionColores[clave];
-                                        tipoAsignado = clave;
-                                        break;
+                            if (schema.tipoKey) {
+                                const rawVal = row[schema.tipoKey];
+                                if (rawVal !== '' && rawVal !== null && rawVal !== undefined) {
+                                    const rawKey = String(rawVal);
+                                    let cached = tipoCache.get(rawKey);
+                                    if (cached === undefined) {
+                                        cached = clasificarValor(normalizarTexto(rawKey));
+                                        tipoCache.set(rawKey, cached);
                                     }
+                                    tipoAsignado = cached;
                                 }
                             }
 
                             const marker = L.circleMarker([lat, lng], {
-                                radius: 5,
-                                fillColor: fillColor,
-                                color: "#000",
-                                weight: 1,
-                                opacity: 1,
+                                renderer: sharedCanvasRenderer,
+                                radius: currentRadius,
+                                fillColor: colorCategoria(tipoAsignado),
+                                color: currentStrokeColor,
+                                weight: 1.1,
+                                opacity: 0.95,
                                 fillOpacity: 0.9
                             });
 
-                            let popupContent = `<div style="max-height: 200px; overflow-y: auto; font-size: 12px;">`;
-                            keys.forEach(key => { popupContent += `<b>${key}:</b> ${row[key]}<br>`; });
-                            popupContent += `</div>`;
-                            marker.bindPopup(popupContent);
-
-                            let miniInfo = `<div style="text-align: left; font-size: 11px;">`;
-                            if (nombreKey && row[nombreKey]) miniInfo += `<strong style="font-size:13px">${row[nombreKey]}</strong><br>`;
-                            if (tipoKey && row[tipoKey]) miniInfo += `<b>Tipo:</b> ${row[tipoKey]}<br>`;
-                            
-                            let extraCount = 0;
-                            for (let k of keys) {
-                                if (k !== nombreKey && k !== tipoKey && k !== latKey && k !== lonKey && extraCount < 2) {
-                                    miniInfo += `<b>${k}:</b> ${row[k]}<br>`;
-                                    extraCount++;
-                                }
+                            const searchParts = [];
+                            if (schema.nombreKey && row[schema.nombreKey]) searchParts.push(row[schema.nombreKey]);
+                            if (schema.tipoKey && row[schema.tipoKey]) searchParts.push(row[schema.tipoKey]);
+                            for (let k = 0; k < Math.min(schema.extraKeys.length, 3); k++) {
+                                const ev = row[schema.extraKeys[k]];
+                                if (ev !== '' && ev !== undefined) searchParts.push(ev);
                             }
-                            miniInfo += `</div>`;
 
-                            marker.bindTooltip(miniInfo, { direction: 'top', className: 'custom-tooltip', offset: [0, -5] });
+                            const ptObj = {
+                                lat,
+                                lng,
+                                data: row,
+                                tipo: tipoAsignado,
+                                marker,
+                                schema,
+                                searchText: normalizarTexto(searchParts.join(' '))
+                            };
 
-                            marker.on('click', function(e) {
-                                const coordenadasTexto = `${lat}, ${lng}`;
-                                if (navigator.clipboard && window.isSecureContext) {
-                                    navigator.clipboard.writeText(coordenadasTexto).then(() => {
-                                        mostrarNotificacion(`Coordenadas copiadas: ${coordenadasTexto}`);
-                                    });
-                                } else {
-                                    const textArea = document.createElement("textarea");
-                                    textArea.value = coordenadasTexto;
-                                    document.body.appendChild(textArea);
-                                    textArea.select();
-                                    try {
-                                        document.execCommand('copy');
-                                        mostrarNotificacion(`Coordenadas copiadas: ${coordenadasTexto}`);
-                                    } catch (err) {}
-                                    document.body.removeChild(textArea);
+                            marker._pointRef = ptObj;
+                            batchMarkersPorTipo[tipoAsignado].push(marker);
+                            globalData.push(ptObj);
+                            addedCount++;
+
+                            if (lat < minLat) minLat = lat;
+                            if (lat > maxLat) maxLat = lat;
+                            if (lng < minLng) minLng = lng;
+                            if (lng > maxLng) maxLng = lng;
+                        }
+
+                        const pct = 15 + Math.round((index / Math.max(totalRows, 1)) * 75);
+                        setLoading(true, 'Renderizando puntos...', `${index.toLocaleString('es-ES')} / ${totalRows.toLocaleString('es-ES')} registros`, pct);
+
+                        if (index < totalRows) {
+                            requestAnimationFrame(processChunk);
+                        } else {
+                            // Insertar todos los marcadores en bloque por categoría
+                            todasLasCategorias.forEach(tipo => {
+                                const arr = batchMarkersPorTipo[tipo];
+                                const grp = layersPorTipo[tipo];
+                                for (let i = 0; i < arr.length; i++) {
+                                    grp.addLayer(arr[i]);
                                 }
                             });
 
-                            marker.featureData = row;
-                            layersPorTipo[tipoAsignado].addLayer(marker);
-                            
-                            // Importante: Guardar referencia directa al marcador para poder eliminarlo luego
-                            globalData.push({ lat, lng, data: row, tipo: tipoAsignado, marker: marker });
+                            setLoading(false);
+                            updateStatsUI();
+
+                            const fileMeta = document.getElementById('fileMeta');
+                            fileMeta.style.display = 'block';
+                            fileMeta.innerHTML = `<strong>${escapeHtml(currentFileName)}</strong><br>` +
+                                `Hoja: ${escapeHtml(sheetName)} · ${addedCount.toLocaleString('es-ES')} válidos` +
+                                (skippedCount > 0 ? ` (${skippedCount} omitidos)` : '');
+
+                            if (addedCount > 0) {
+                                if (Number.isFinite(minLat)) {
+                                    map.fitBounds([[minLat, minLng], [maxLat, maxLng]], { padding: [36, 36], maxZoom: 18 });
+                                }
+                                mostrarNotificacion(`Se cargaron ${addedCount.toLocaleString('es-ES')} puntos correctamente.`, 'success');
+                            } else {
+                                mostrarNotificacion('No se detectaron coordenadas válidas en la hoja seleccionada.', 'error');
+                            }
                         }
                     }
-                });
 
-                if (globalData.length > 0) {
-                    const limites = L.latLngBounds();
-                    Object.values(layersPorTipo).forEach(group => {
-                        if(group.getLayers().length > 0) limites.extend(group.getBounds());
-                    });
-                    if(limites.isValid()) map.fitBounds(limites);
-                    alert(`Se procesaron ${globalData.length} coordenadas.`);
-                } else {
-                    alert("No se detectaron coordenadas válidas en el archivo.");
-                }
-            };
-            reader.readAsArrayBuffer(file);
-        });
+                    requestAnimationFrame(processChunk);
+                }, 30);
+            }
 
-        // Evento al terminar de dibujar el área
-        map.on(L.Draw.Event.CREATED, function (e) {
-            currentPolygonLayer = e.layer;
-            drawnItems.clearLayers();
-            drawnItems.addLayer(currentPolygonLayer);
+            function peekSheetRows(worksheet, maxRows = 25) {
+                if (!worksheet || !worksheet['!ref']) return [];
+                const range = XLSX.utils.decode_range(worksheet['!ref']);
+                const clamped = {
+                    s: { r: range.s.r, c: range.s.c },
+                    e: { r: Math.min(range.e.r, range.s.r + maxRows), c: range.e.c }
+                };
+                return XLSX.utils.sheet_to_json(worksheet, { defval: '', range: clamped });
+            }
 
-            const polygonGeoJSON = currentPolygonLayer.toGeoJSON();
-            currentSelectedPoints = [];
+            function handleFile(file) {
+                if (!file) return;
+                currentFileName = file.name;
+                setLoading(true, 'Cargando archivo...', file.name, 5);
 
-            globalData.forEach(point => {
-                const capaActiva = map.hasLayer(layersPorTipo[point.tipo]);
-                if (capaActiva) {
-                    const pt = turf.point([point.lng, point.lat]);
-                    if (turf.booleanPointInPolygon(pt, polygonGeoJSON)) {
-                        currentSelectedPoints.push(point);
+                const reader = new FileReader();
+                reader.onload = (event) => {
+                    try {
+                        const data = new Uint8Array(event.target.result);
+                        currentWorkbook = XLSX.read(data, { type: 'array' });
+                        const sheets = currentWorkbook.SheetNames;
+
+                        // Buscar automáticamente la primera hoja que tenga columnas de coordenadas (lectura ligera)
+                        let bestSheet = sheets[0];
+                        if (sheets.length > 1) {
+                            for (let i = 0; i < sheets.length; i++) {
+                                const sample = peekSheetRows(currentWorkbook.Sheets[sheets[i]], 25);
+                                if (detectSheetSchema(sample)) {
+                                    bestSheet = sheets[i];
+                                    break;
+                                }
+                            }
+                        }
+
+                        const sheetWrap = document.getElementById('sheetSelectorWrap');
+                        const sheetSelect = document.getElementById('sheetSelector');
+                        if (sheets.length > 1) {
+                            sheetSelect.innerHTML = sheets.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
+                            sheetSelect.value = bestSheet;
+                            sheetWrap.style.display = 'block';
+                        } else {
+                            sheetWrap.style.display = 'none';
+                        }
+
+                        const appendMode = document.getElementById('chkAppendMode').checked;
+                        processWorksheet(bestSheet, appendMode);
+                    } catch (err) {
+                        setLoading(false);
+                        mostrarNotificacion('Error al leer el archivo. Verifica que sea un Excel o CSV válido.', 'error');
+                        console.error(err);
                     }
+                };
+                reader.onerror = () => {
+                    setLoading(false);
+                    mostrarNotificacion('No se pudo leer el archivo seleccionado.', 'error');
+                };
+                reader.readAsArrayBuffer(file);
+            }
+
+            const uploadInput = document.getElementById('uploadExcel');
+            uploadInput.addEventListener('change', (e) => {
+                handleFile(e.target.files[0]);
+                uploadInput.value = '';
+            });
+
+            document.getElementById('sheetSelector').addEventListener('change', (e) => {
+                processWorksheet(e.target.value, false);
+            });
+
+            // Drag & Drop en toda la ventana y en la zona de carga
+            const dropOverlay = document.getElementById('dropOverlay');
+            let dragCounter = 0;
+
+            window.addEventListener('dragenter', (e) => {
+                e.preventDefault();
+                dragCounter++;
+                dropOverlay.classList.add('active');
+            });
+            window.addEventListener('dragover', (e) => e.preventDefault());
+            window.addEventListener('dragleave', (e) => {
+                e.preventDefault();
+                dragCounter--;
+                if (dragCounter <= 0) {
+                    dragCounter = 0;
+                    dropOverlay.classList.remove('active');
+                }
+            });
+            window.addEventListener('drop', (e) => {
+                e.preventDefault();
+                dragCounter = 0;
+                dropOverlay.classList.remove('active');
+                if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+                    handleFile(e.dataTransfer.files[0]);
                 }
             });
 
-            if (currentSelectedPoints.length > 0) {
-                // Mostrar Modal Personalizado en lugar de alert/confirm
-                document.getElementById('modalCount').innerText = `Se han detectado ${currentSelectedPoints.length} registros visibles.`;
-                document.getElementById('modalOverlay').style.display = 'block';
-                document.getElementById('actionModal').style.display = 'block';
-            } else {
-                alert("La selección se encuentra vacía o los puntos dentro del área están ocultos.");
-                drawnItems.removeLayer(currentPolygonLayer);
+            // =========================================================================
+            // 8. BÚSQUEDA RÁPIDA DE PUNTOS Y SALTO A COORDENADAS
+            // =========================================================================
+            const searchInput = document.getElementById('searchInput');
+            const searchClear = document.getElementById('searchClear');
+            const searchResults = document.getElementById('searchResults');
+            let searchDebounce = null;
+
+            function parseCoordQuery(q) {
+                const match = q.trim().match(/^(-?\d+(?:[.,]\d+)?)\s*[,;\s]\s*(-?\d+(?:[.,]\d+)?)$/);
+                if (!match) return null;
+                const lat = parseFloat(match[1].replace(',', '.'));
+                const lng = parseFloat(match[2].replace(',', '.'));
+                if (lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180) return { lat, lng };
+                return null;
             }
-        });
 
-        // Lógica de los botones del Modal
-        function cerrarModal() {
-            document.getElementById('modalOverlay').style.display = 'none';
-            document.getElementById('actionModal').style.display = 'none';
-        }
+            function runSearch() {
+                const raw = searchInput.value.trim();
+                searchClear.style.display = raw ? 'block' : 'none';
 
-        document.getElementById('btnDownload').addEventListener('click', function() {
-            const extractedData = currentSelectedPoints.map(p => p.data);
-            const worksheet = XLSX.utils.json_to_sheet(extractedData);
-            const workbook = XLSX.utils.book_new();
-            XLSX.utils.book_append_sheet(workbook, worksheet, "Datos_Extraidos");
-            XLSX.writeFile(workbook, "extraccion_geografica.xlsx");
-            cerrarModal();
-        });
+                if (!raw) {
+                    searchResults.style.display = 'none';
+                    searchResults.innerHTML = '';
+                    return;
+                }
 
-        document.getElementById('btnDelete').addEventListener('click', function() {
-            if(confirm(`¿Está seguro de eliminar ${currentSelectedPoints.length} puntos del mapa?`)) {
-                // 1. Eliminar los marcadores de las capas del mapa
-                currentSelectedPoints.forEach(pt => {
-                    layersPorTipo[pt.tipo].removeLayer(pt.marker);
-                });
-                
-                // 2. Actualizar el arreglo global descartando los puntos eliminados
-                globalData = globalData.filter(pt => !currentSelectedPoints.includes(pt));
-                
-                // 3. Limpiar el polígono de selección
-                drawnItems.removeLayer(currentPolygonLayer);
-                
-                mostrarNotificacion(`${currentSelectedPoints.length} puntos eliminados.`);
+                let html = '';
+                const coordMatch = parseCoordQuery(raw);
+                if (coordMatch) {
+                    html += `
+                        <div class="search-item" data-goto-lat="${coordMatch.lat}" data-goto-lng="${coordMatch.lng}">
+                            <span class="search-item-dot" style="background:#2563eb;"></span>
+                            <div class="search-item-text">
+                                <strong>Ir a coordenada</strong>
+                                <span class="search-item-sub">${coordMatch.lat.toFixed(6)}, ${coordMatch.lng.toFixed(6)}</span>
+                            </div>
+                        </div>`;
+                }
+
+                const qNorm = normalizarTexto(raw);
+                let found = 0;
+                const maxResults = 25;
+
+                for (let i = 0; i < globalData.length && found < maxResults; i++) {
+                    const pt = globalData[i];
+                    if (pt.searchText.includes(qNorm)) {
+                        const title = (pt.schema.nombreKey && pt.data[pt.schema.nombreKey])
+                            ? pt.data[pt.schema.nombreKey]
+                            : etiquetaCategoria(pt.tipo);
+                        html += `
+                            <div class="search-item" data-point-idx="${i}">
+                                <span class="search-item-dot" style="background:${colorCategoria(pt.tipo)};"></span>
+                                <div class="search-item-text">
+                                    <strong>${escapeHtml(title)}</strong>
+                                    <span class="search-item-sub">${escapeHtml(etiquetaCategoria(pt.tipo))} · ${pt.lat.toFixed(5)}, ${pt.lng.toFixed(5)}</span>
+                                </div>
+                            </div>`;
+                        found++;
+                    }
+                }
+
+                if (!html) {
+                    html = `<div style="padding:10px;font-size:12px;color:#64748b;text-align:center;">Sin coincidencias</div>`;
+                }
+
+                searchResults.innerHTML = html;
+                searchResults.style.display = 'block';
+            }
+
+            searchInput.addEventListener('input', () => {
+                clearTimeout(searchDebounce);
+                searchDebounce = setTimeout(runSearch, 180);
+            });
+
+            searchClear.addEventListener('click', () => {
+                searchInput.value = '';
+                runSearch();
+                if (tempSearchPin) {
+                    map.removeLayer(tempSearchPin);
+                    tempSearchPin = null;
+                }
+            });
+
+            searchResults.addEventListener('click', (e) => {
+                const item = e.target.closest('.search-item');
+                if (!item) return;
+
+                if (item.dataset.gotoLat) {
+                    const lat = parseFloat(item.dataset.gotoLat);
+                    const lng = parseFloat(item.dataset.gotoLng);
+                    if (tempSearchPin) map.removeLayer(tempSearchPin);
+                    tempSearchPin = L.marker([lat, lng]).addTo(map)
+                        .bindPopup(`<b>Coordenada buscada</b><br>${lat.toFixed(6)}, ${lng.toFixed(6)}`)
+                        .openPopup();
+                    map.flyTo([lat, lng], 18, { duration: 0.7 });
+                    searchResults.style.display = 'none';
+                    return;
+                }
+
+                const idx = parseInt(item.dataset.pointIdx, 10);
+                const pt = globalData[idx];
+                if (!pt) return;
+
+                // Asegurar que su capa esté visible
+                if (!visiblePorTipo[pt.tipo]) {
+                    const cb = document.querySelector(`.filtro-tipo[data-tipo="${pt.tipo}"]`);
+                    if (cb) {
+                        cb.checked = true;
+                        visiblePorTipo[pt.tipo] = true;
+                        map.addLayer(layersPorTipo[pt.tipo]);
+                        updateStatsUI();
+                    }
+                }
+
+                map.flyTo([pt.lat, pt.lng], Math.max(map.getZoom(), 18), { duration: 0.65 });
+                sharedPopup
+                    .setLatLng([pt.lat, pt.lng])
+                    .setContent(buildPopupHtml(pt))
+                    .openOn(map);
+                searchResults.style.display = 'none';
+            });
+
+            // =========================================================================
+            // 9. SELECCIÓN ESPACIAL ULTRA-RÁPIDA (CON PRE-FILTRO BOUNDING BOX)
+            // =========================================================================
+            const modalOverlay = document.getElementById('modalOverlay');
+            const actionModal = document.getElementById('actionModal');
+            const confirmDeleteBox = document.getElementById('confirmDeleteBox');
+
+            function abrirModalSeleccion() {
+                document.getElementById('modalCount').textContent =
+                    `Se han detectado ${currentSelectedPoints.length.toLocaleString('es-ES')} puntos visibles dentro del área.`;
+
+                // Desglose por categoría
+                const counts = {};
+                for (let i = 0; i < currentSelectedPoints.length; i++) {
+                    const t = currentSelectedPoints[i].tipo;
+                    counts[t] = (counts[t] || 0) + 1;
+                }
+                const breakdownEl = document.getElementById('modalBreakdown');
+                breakdownEl.innerHTML = Object.entries(counts)
+                    .sort((a, b) => b[1] - a[1])
+                    .map(([tipo, count]) => `
+                        <span class="breakdown-chip">
+                            <span class="search-item-dot" style="background:${colorCategoria(tipo)};"></span>
+                            ${escapeHtml(etiquetaCategoria(tipo))}: ${count.toLocaleString('es-ES')}
+                        </span>
+                    `).join('');
+
+                confirmDeleteBox.style.display = 'none';
+                modalOverlay.style.display = 'block';
+                actionModal.style.display = 'block';
+            }
+
+            function cerrarModal() {
+                modalOverlay.style.display = 'none';
+                actionModal.style.display = 'none';
+                confirmDeleteBox.style.display = 'none';
+            }
+
+            map.on(L.Draw.Event.CREATED, (e) => {
+                currentSelectionLayer = e.layer;
+                currentSelectionType = e.layerType;
+                drawnItems.clearLayers();
+                drawnItems.addLayer(currentSelectionLayer);
+
+                const bounds = currentSelectionLayer.getBounds();
+                const south = bounds.getSouth();
+                const north = bounds.getNorth();
+                const west = bounds.getWest();
+                const east = bounds.getEast();
+
+                currentSelectedPoints = [];
+
+                if (currentSelectionType === 'rectangle') {
+                    // Para rectángulo el Bounding Box es exacto (O(N) ultra rápido sin Turf)
+                    for (let i = 0; i < globalData.length; i++) {
+                        const pt = globalData[i];
+                        if (!visiblePorTipo[pt.tipo]) continue;
+                        if (pt.lat >= south && pt.lat <= north && pt.lng >= west && pt.lng <= east) {
+                            currentSelectedPoints.push(pt);
+                        }
+                    }
+                } else if (currentSelectionType === 'circle') {
+                    const center = currentSelectionLayer.getLatLng();
+                    const radius = currentSelectionLayer.getRadius();
+                    for (let i = 0; i < globalData.length; i++) {
+                        const pt = globalData[i];
+                        if (!visiblePorTipo[pt.tipo]) continue;
+                        if (pt.lat < south || pt.lat > north || pt.lng < west || pt.lng > east) continue;
+                        if (map.distance(center, [pt.lat, pt.lng]) <= radius) {
+                            currentSelectedPoints.push(pt);
+                        }
+                    }
+                } else {
+                    // Polígono: Pre-filtro BBox + Turf booleanPointInPolygon sin crear objetos Feature
+                    const polygonGeoJSON = currentSelectionLayer.toGeoJSON();
+                    for (let i = 0; i < globalData.length; i++) {
+                        const pt = globalData[i];
+                        if (!visiblePorTipo[pt.tipo]) continue;
+                        if (pt.lat < south || pt.lat > north || pt.lng < west || pt.lng > east) continue;
+                        if (turf.booleanPointInPolygon([pt.lng, pt.lat], polygonGeoJSON)) {
+                            currentSelectedPoints.push(pt);
+                        }
+                    }
+                }
+
+                if (currentSelectedPoints.length > 0) {
+                    abrirModalSeleccion();
+                } else {
+                    mostrarNotificacion('No se encontraron puntos visibles dentro del área dibujada.', 'info');
+                    drawnItems.removeLayer(currentSelectionLayer);
+                    currentSelectionLayer = null;
+                }
+            });
+
+            // Exportación reutilizable (XLSX o CSV)
+            function exportarPuntos(puntos, nombreBase, formato = 'xlsx') {
+                if (!puntos || puntos.length === 0) return;
+                const rows = puntos.map(p => p.data);
+                const ws = XLSX.utils.json_to_sheet(rows);
+                const wb = XLSX.utils.book_new();
+                XLSX.utils.book_append_sheet(wb, ws, 'Datos_Extraidos');
+                const fecha = new Date().toISOString().slice(0, 10);
+                if (formato === 'csv') {
+                    XLSX.writeFile(wb, `${nombreBase}_${fecha}.csv`, { bookType: 'csv' });
+                } else {
+                    XLSX.writeFile(wb, `${nombreBase}_${fecha}.xlsx`);
+                }
+                mostrarNotificacion(`Exportados ${puntos.length.toLocaleString('es-ES')} registros (.${formato}).`, 'success');
+            }
+
+            document.getElementById('btnDownload').addEventListener('click', () => {
+                exportarPuntos(currentSelectedPoints, 'extraccion_geografica', 'xlsx');
                 cerrarModal();
+            });
+
+            document.getElementById('btnDownloadCsv').addEventListener('click', () => {
+                exportarPuntos(currentSelectedPoints, 'extraccion_geografica', 'csv');
+                cerrarModal();
+            });
+
+            document.getElementById('btnDelete').addEventListener('click', () => {
+                document.getElementById('confirmDeleteText').textContent =
+                    `¿Eliminar ${currentSelectedPoints.length.toLocaleString('es-ES')} puntos del mapa?`;
+                confirmDeleteBox.style.display = 'block';
+            });
+
+            document.getElementById('btnAbortDelete').addEventListener('click', () => {
+                confirmDeleteBox.style.display = 'none';
+            });
+
+            document.getElementById('btnConfirmDelete').addEventListener('click', () => {
+                // Eliminación en O(N) usando Set + soporte Deshacer
+                const toDelete = currentSelectedPoints.slice();
+                const deleteSet = new Set(toDelete);
+
+                for (let i = 0; i < toDelete.length; i++) {
+                    const pt = toDelete[i];
+                    layersPorTipo[pt.tipo].removeLayer(pt.marker);
+                }
+
+                globalData = globalData.filter(pt => !deleteSet.has(pt));
+                undoStack.push(toDelete);
+                if (undoStack.length > 15) undoStack.shift();
+
+                if (currentSelectionLayer) {
+                    drawnItems.removeLayer(currentSelectionLayer);
+                    currentSelectionLayer = null;
+                }
+                map.closePopup();
+                map.removeLayer(sharedTooltip);
+
+                cerrarModal();
+                updateStatsUI();
+                mostrarNotificacion(
+                    `${toDelete.length.toLocaleString('es-ES')} puntos eliminados.`,
+                    'info',
+                    'Deshacer',
+                    deshacerUltimaEliminacion
+                );
+            });
+
+            function deshacerUltimaEliminacion() {
+                if (undoStack.length === 0) return;
+                const restored = undoStack.pop();
+                for (let i = 0; i < restored.length; i++) {
+                    const pt = restored[i];
+                    pt.marker.setRadius(currentRadius);
+                    pt.marker.setStyle({ color: currentStrokeColor });
+                    layersPorTipo[pt.tipo].addLayer(pt.marker);
+                    globalData.push(pt);
+                }
+                updateStatsUI();
+                mostrarNotificacion(`Se restauraron ${restored.length.toLocaleString('es-ES')} puntos.`, 'success');
             }
-        });
 
-        document.getElementById('btnCancel').addEventListener('click', function() {
-            drawnItems.removeLayer(currentPolygonLayer); // Opcional: remover el polígono si cancela
-            cerrarModal();
-        });
+            document.getElementById('btnUndo').addEventListener('click', deshacerUltimaEliminacion);
 
+            document.getElementById('btnCancel').addEventListener('click', () => {
+                if (currentSelectionLayer) {
+                    drawnItems.removeLayer(currentSelectionLayer);
+                    currentSelectionLayer = null;
+                }
+                cerrarModal();
+            });
+
+            modalOverlay.addEventListener('click', () => {
+                if (currentSelectionLayer) {
+                    drawnItems.removeLayer(currentSelectionLayer);
+                    currentSelectionLayer = null;
+                }
+                cerrarModal();
+            });
+
+            // =========================================================================
+            // 10. CONTROLES DE VISUALIZACIÓN, TAMAÑO, EXPORTAR VISIBLES Y ATAJOS
+            // =========================================================================
+            const radiusSlider = document.getElementById('radiusSlider');
+            const radiusVal = document.getElementById('radiusVal');
+            let radiusRaf = null;
+
+            radiusSlider.addEventListener('input', () => {
+                currentRadius = parseFloat(radiusSlider.value);
+                radiusVal.textContent = `${currentRadius}px`;
+                if (radiusRaf) cancelAnimationFrame(radiusRaf);
+                radiusRaf = requestAnimationFrame(() => {
+                    for (let i = 0; i < globalData.length; i++) {
+                        globalData[i].marker.setRadius(currentRadius);
+                    }
+                });
+            });
+
+            document.getElementById('btnFitBounds').addEventListener('click', () => {
+                let minLat = Infinity, maxLat = -Infinity, minLng = Infinity, maxLng = -Infinity;
+                for (let i = 0; i < globalData.length; i++) {
+                    const pt = globalData[i];
+                    if (!visiblePorTipo[pt.tipo]) continue;
+                    if (pt.lat < minLat) minLat = pt.lat;
+                    if (pt.lat > maxLat) maxLat = pt.lat;
+                    if (pt.lng < minLng) minLng = pt.lng;
+                    if (pt.lng > maxLng) maxLng = pt.lng;
+                }
+                if (Number.isFinite(minLat)) {
+                    map.fitBounds([[minLat, minLng], [maxLat, maxLng]], { padding: [36, 36], maxZoom: 18 });
+                }
+            });
+
+            document.getElementById('btnLocate').addEventListener('click', () => {
+                if (!navigator.geolocation) {
+                    mostrarNotificacion('Tu navegador no soporta geolocalización.', 'error');
+                    return;
+                }
+                mostrarNotificacion('Obteniendo ubicación...', 'info');
+                navigator.geolocation.getCurrentPosition(
+                    (pos) => {
+                        const { latitude, longitude } = pos.coords;
+                        map.flyTo([latitude, longitude], 16, { duration: 0.8 });
+                        L.circleMarker([latitude, longitude], {
+                            radius: 7,
+                            color: '#ffffff',
+                            weight: 2.5,
+                            fillColor: '#2563eb',
+                            fillOpacity: 1
+                        }).addTo(map).bindPopup('Tu ubicación actual').openPopup();
+                    },
+                    () => mostrarNotificacion('No se pudo obtener tu ubicación.', 'error'),
+                    { enableHighAccuracy: true, timeout: 8000 }
+                );
+            });
+
+            document.getElementById('btnExportVisible').addEventListener('click', () => {
+                const visibles = globalData.filter(pt => visiblePorTipo[pt.tipo]);
+                exportarPuntos(visibles, 'puntos_visibles', 'xlsx');
+            });
+
+            function clearAllData(silent = false) {
+                if (silent) {
+                    undoStack = [];
+                } else if (globalData.length > 0) {
+                    undoStack.push(globalData.slice());
+                    if (undoStack.length > 15) undoStack.shift();
+                }
+                globalData = [];
+                todasLasCategorias.forEach(t => layersPorTipo[t].clearLayers());
+                drawnItems.clearLayers();
+                map.closePopup();
+                map.removeLayer(sharedTooltip);
+                if (tempSearchPin) {
+                    map.removeLayer(tempSearchPin);
+                    tempSearchPin = null;
+                }
+                if (!silent) {
+                    document.getElementById('fileMeta').style.display = 'none';
+                    document.getElementById('sheetSelectorWrap').style.display = 'none';
+                    updateStatsUI();
+                    mostrarNotificacion('Mapa limpiado.', 'info', 'Deshacer', deshacerUltimaEliminacion);
+                }
+            }
+
+            document.getElementById('btnClearAll').addEventListener('click', () => clearAllData(false));
+
+            // Sidebar toggle
+            const togglePanelBtn = document.getElementById('togglePanelBtn');
+            const toggleIcon = document.getElementById('toggleIcon');
+            function togglePanel() {
+                const isOpen = document.body.classList.toggle('panel-open');
+                toggleIcon.innerHTML = isOpen
+                    ? '<polyline points="15 18 9 12 15 6"></polyline>'
+                    : '<polyline points="9 18 15 12 9 6"></polyline>';
+                setTimeout(() => map.invalidateSize(), 300);
+            }
+            togglePanelBtn.addEventListener('click', togglePanel);
+
+            // Barra de coordenadas y zoom en vivo
+            const cursorCoordsEl = document.getElementById('cursorCoords');
+            const zoomLevelEl = document.getElementById('zoomLevel');
+            let lastCursorCoord = '10.16200, -67.99220';
+
+            map.on('mousemove', (e) => {
+                lastCursorCoord = `${e.latlng.lat.toFixed(5)}, ${e.latlng.lng.toFixed(5)}`;
+                cursorCoordsEl.textContent = lastCursorCoord;
+            });
+            map.on('zoomend', () => {
+                zoomLevelEl.textContent = `Z${map.getZoom()}`;
+            });
+            document.getElementById('coordPill').addEventListener('click', () => {
+                copyToClipboard(lastCursorCoord, `Coordenada copiada: ${lastCursorCoord}`);
+            });
+
+            // Atajos de teclado (S: alternar Satélite / Calles, P: panel, Escape: cerrar modal)
+            document.addEventListener('keydown', (e) => {
+                if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.tagName === 'TEXTAREA') return;
+                if (e.key === 's' || e.key === 'S') {
+                    switchBasemap(activeBasemapKey === 'hibrido' ? 'calles' : 'hibrido');
+                } else if (e.key === 'p' || e.key === 'P') {
+                    togglePanel();
+                } else if (e.key === 'Escape' && actionModal.style.display === 'block') {
+                    document.getElementById('btnCancel').click();
+                }
+            });
+
+            // Estado inicial
+            updateStatsUI();
+        })();
     </script>
 </body>
 </html>
